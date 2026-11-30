@@ -174,7 +174,9 @@ class IosSyncIntegration(unittest.TestCase):
             self.assertIn("** TEST SUCCEEDED **", stdout, summary)
             executed = [line for line in interesting if "Test Case" in line and "passed" in line]
             self.assertGreaterEqual(len(executed), 5, f"expected the sync scenarios to run, saw:\n{summary}")
-            self.assertNotIn("skipped", " ".join(interesting).lower(), f"scenarios must not skip:\n{summary}")
+            # Match XCTest outcomes. A passing case can legitimately exercise skipping onboarding.
+            skipped = [line for line in interesting if re.search(r"^Test Case '.+' skipped(?:\s|$)", line, re.IGNORECASE)]
+            self.assertFalse(skipped, f"scenarios must not skip:\n{summary}")
             # Other feature tests also produce HTTP traffic. Require the critical production
             # manager/download scenarios themselves so a target-membership regression fails.
             required = {
