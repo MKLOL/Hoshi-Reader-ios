@@ -1,6 +1,6 @@
 import CryptoKit
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 /// Suspended transport hooks make local edits and remote deletes occur at exact network waits.
 nonisolated final class SyncReconcileRaceTests: XCTestCase {

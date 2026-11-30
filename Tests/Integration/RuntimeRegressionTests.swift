@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 import WebKit
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class RuntimeRegressionTests: XCTestCase {
     /// Settings → Diagnostics keeps a bounded record on the device, and reports a run that was
@@ -92,7 +92,7 @@ nonisolated final class RuntimeRegressionTests: XCTestCase {
         XCTAssertTrue(report.sections[2].contains("Time: 2027-01-15T08:00:00Z\nVersion: 1.0 (1)\nEXC_CRASH (SIGABRT)\niOS: 27.0\nTrace:\naaaa"))
         XCTAssertTrue(report.sections[2].contains("[trace truncated"))
         XCTAssertFalse(report.text.contains("Nothing has been recorded."))
-        XCTAssertEqual(DiagnosticsReport.fileName(now: start), "hoshi-diagnostics-20270115-080000.txt")
+        XCTAssertEqual(DiagnosticsReport.fileName(now: start), "sui-manga-diagnostics-20270115-080000.txt")
     }
 
     /// Storage Cleanup offers only files the app is known to leave behind, never one written

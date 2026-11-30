@@ -54,7 +54,7 @@ class AnkiManager {
     var ankiConnectConfig: AnkiConnectConfig? = AnkiConnectConfig(url: nil, timeout: 10, duplicateScope: .collection, forceSync: false)
     var isAnkiConnectReachable = false
     
-    private static let scheme = "hoshi://"
+    private static let scheme = "suimanga://"
     private static let fetchCallback = scheme + "ankiFetch"
     private static let successCallback = scheme + "ankiSuccess"
     
@@ -297,14 +297,14 @@ class AnkiManager {
            let audioData = try? await URLSession.shared.data(from: url).0 {
             audio.append([
                 "data": audioData.base64EncodedString(),
-                "filename": "hoshi_audio_\(audioData.sha1).mp3",
+                "filename": "sui_audio_\(audioData.sha1).mp3",
                 "fields": audioFields
             ])
         }
         if !sasayakiAudioFields.isEmpty, let audioData = context.sasayakiAudioData {
             audio.append([
                 "data": audioData.base64EncodedString(),
-                "filename": "hoshi_sasayaki_\(audioData.sha1).m4a",
+                "filename": "sui_sasayaki_\(audioData.sha1).m4a",
                 "fields": sasayakiAudioFields
             ])
         }
@@ -316,7 +316,7 @@ class AnkiManager {
            let coverData = try? Data(contentsOf: coverURL) {
             note["picture"] = [[
                 "data": coverData.base64EncodedString(),
-                "filename": "hoshi_cover_\(coverData.sha1).\(coverURL.pathExtension)",
+                "filename": "sui_cover_\(coverData.sha1).\(coverURL.pathExtension)",
                 "fields": pictureFields
             ]]
         }
@@ -326,7 +326,7 @@ class AnkiManager {
             for media in dictionaryMedia {
                 let mediaData = LookupEngine.shared.getMediaFile(dictName: media.dictionary, mediaPath: media.path)
                 let ext = media.path.split(separator: ".").last.map(String.init) ?? ""
-                let filename = "hoshi_dict_\(mediaData.sha1).\(ext)"
+                let filename = "sui_dict_\(mediaData.sha1).\(ext)"
                 fields = fields.mapValues { $0.replacingOccurrences(of: media.filename, with: filename) }
                 guard !mediaData.isEmpty else { return false }
                 do {

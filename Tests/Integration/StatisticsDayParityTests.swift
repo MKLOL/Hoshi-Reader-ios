@@ -1,6 +1,6 @@
 import XCTest
 import CryptoKit
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class StatisticsDayParityTests: XCTestCase {
     private var calendar: Calendar { var value = Calendar(identifier: .gregorian); value.timeZone = .current; return value }

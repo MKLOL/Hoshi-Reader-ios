@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh — build Hoshi Reader and install it onto your connected iPhone/iPad.
+# install.sh — build Sui Manga and install it onto your connected iPhone/iPad.
 #
 # Usage:
 #   ./install.sh                 # install to ALL paired iPhones/iPads
@@ -25,7 +25,7 @@ PROJECT="Hoshi Reader.xcodeproj"
 SCHEME="Hoshi Reader"
 CONFIG="${CONFIG:-Release}"
 DERIVED="build/DD"
-APP="$DERIVED/Build/Products/${CONFIG}-iphoneos/Hoshi Reader.app"
+APP="$DERIVED/Build/Products/${CONFIG}-iphoneos/Sui Manga.app"
 FILTER="${1:-}"
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }

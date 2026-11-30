@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class HttpSyncTransferTests: XCTestCase {
     private func temporaryDirectory() throws -> URL {

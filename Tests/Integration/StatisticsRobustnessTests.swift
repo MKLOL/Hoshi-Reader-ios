@@ -1,6 +1,6 @@
 import XCTest
 import CryptoKit
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class StatisticsRobustnessTests: XCTestCase {
     private func row(_ seconds: Int, device: String = "ios", samples: [Int: Int] = [:]) -> Statistics {

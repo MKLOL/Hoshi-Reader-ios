@@ -1,4 +1,4 @@
-# Shipping Hoshi Reader to TestFlight
+# Shipping Sui Manga to TestFlight
 
 How to get a build from this repo onto a phone via TestFlight, and how to push updates
 afterwards with one command.
@@ -93,8 +93,8 @@ Kick this off before anything else, because step 6 is blocked until it clears.
 
 Product → Archive, then Distribute App → TestFlight.
 
-Xcode registers the App IDs (`com.dragosristache.hoshi` and
-`com.dragosristache.hoshi.ShareExtension`), creates the distribution certificate and
+Xcode registers the App IDs (`com.ristache.sui` and
+`com.ristache.sui.ShareExtension`), creates the distribution certificate and
 provisioning profiles, and offers to create the App Store Connect record.
 
 This is genuinely mandatory, not a convenience. Right now this machine has exactly one
@@ -102,9 +102,8 @@ signing identity — `Apple Development` — **no distribution certificate**, an
 provisioning profiles. `ship.sh` will fail until that changes.
 
 Creating the app record by hand instead: [appstoreconnect.apple.com](https://appstoreconnect.apple.com)
-→ Apps → **+** → New App, bundle ID `com.dragosristache.hoshi`, SKU anything (e.g.
-`hoshi-reader`). The app *name* must be unique across the App Store — upstream already holds
-"Hoshi Reader", so pick something else.
+→ Apps → **+** → New App, bundle ID `com.ristache.sui`, SKU anything (e.g.
+`sui-manga`). Verify the availability of **Sui Manga** when creating the record.
 
 ### 5. Generate the API key
 
@@ -244,7 +243,7 @@ External limit is 10,000 testers.
 
 ## Troubleshooting
 
-**"No profiles for 'com.dragosristache.hoshi' were found"** — the App ID isn't registered on
+**"No profiles for 'com.ristache.sui' were found"** — the App ID isn't registered on
 the paid team yet, or Xcode hasn't refreshed. `ship.sh` passes `-allowProvisioningUpdates`
 *with* your API key, which normally resolves it; otherwise Xcode → Settings → Accounts →
 Download Manual Profiles.
@@ -255,11 +254,7 @@ number already exists. Run `./ship.sh` without `--no-bump`.
 **ITMS-91053 (missing API reason)** — a required-reason API is used but undeclared in
 `PrivacyInfo.xcprivacy`. Arrives by email after upload. Add the category + reason code.
 
-**ITMS-90717 (invalid app icon / alpha channel)** — the icon assets are correct
-(`AppIcon1024.png` is 1024×1024 with no alpha), but `HoshiIcon.icon` sits in the target's Copy
-Resources phase while `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`. That combination has
-produced spurious alpha-channel failures on Xcode 26. If you hit it, remove `HoshiIcon.icon`
-from the Copy Resources build phase.
+**ITMS-90717 (invalid app icon / alpha channel)** — verify the AppIcon asset is a 1024 × 1024 RGB PNG with no alpha channel.
 
 **Upload authentication failures** — confirm the `.p8` filename still matches
 `AuthKey_<ASC_KEY_ID>.p8` and that `ASC_ISSUER_ID` is the issuer ID, not the key ID.

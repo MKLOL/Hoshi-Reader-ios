@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class TtuHistoryParityTests: XCTestCase {
     private func row(_ device: String?, seconds: Double, count: Int, stamp: Int = 100) -> Statistics {

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class PodcastParityTests: XCTestCase {
     private let id = String(repeating: "a", count: 64)

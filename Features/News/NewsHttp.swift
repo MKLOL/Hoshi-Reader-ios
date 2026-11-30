@@ -15,7 +15,7 @@ struct NewsHttpError: LocalizedError {
 
 /// Plain GETs for feeds and cover images, with a size cap.
 nonisolated struct NewsHttp: Sendable {
-    static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1 HoshiReader"
+    static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1 SuiManga"
 
     func getData(_ urlString: String, maxBytes: Int) async throws -> Data {
         guard let url = URL(string: urlString) else { throw NewsHttpError(message: "Invalid URL: \(urlString)") }

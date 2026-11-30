@@ -141,6 +141,10 @@ extension BookshelfNavigationUITests {
         app.launchEnvironment["HOSHI_UI_TESTING_TUTORIAL"] = "1"
         app.launchArguments = ["-suiManga.tutorial.completed", "NO", "-firstLaunchSetup.hasLaunched", "NO"]
         app.launch()
+        let dictionaryStep = app.buttons["dictionary-setup-continue"]
+        XCTAssertTrue(dictionaryStep.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Set up your dictionaries"].exists)
+        dictionaryStep.tap()
         let start = app.buttons["read-tutorial-manga"]
         XCTAssertTrue(start.waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertFalse(app.secureTextFields.firstMatch.exists)

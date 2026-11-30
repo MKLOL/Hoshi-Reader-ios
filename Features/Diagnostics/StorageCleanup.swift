@@ -71,9 +71,9 @@ nonisolated struct StorageCleanup: Sendable {
     /// Names the app gives its own files in the temporary directory. WebKit and iOS keep files
     /// there too, and those are not the app's to remove.
     static func isAppTemporary(_ name: String) -> Bool {
-        let prefixes = ["hoshi-restore-", "hoshi-sync-stage-", "hoshi-sync-upload-", "hoshi-diagnostics-",
+        let prefixes = ["hoshi-restore-", "hoshi-sync-stage-", "hoshi-sync-upload-", "hoshi-diagnostics-", "sui-manga-diagnostics-",
                         "NewsImport-", "MokuroImport-", "sasayaki-", "podcast-"]
-        if prefixes.contains(where: name.hasPrefix) || name.hasSuffix(".hoshi") { return true }
+        if prefixes.contains(where: name.hasPrefix) || name.hasSuffix(".hoshi") || name.hasSuffix(".suimanga") { return true }
         // Import copies and unpacked Anki packages are named by a bare UUID.
         return UUID(uuidString: (name as NSString).deletingPathExtension) != nil
     }

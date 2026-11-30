@@ -29,7 +29,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func open(host: String, query: String, value: String?) {
-        guard let value, var components = URLComponents(string: "hoshi://\(host)") else {
+        guard let value, var components = URLComponents(string: "suimanga://\(host)") else {
             DispatchQueue.main.async { self.finish() }
             return
         }

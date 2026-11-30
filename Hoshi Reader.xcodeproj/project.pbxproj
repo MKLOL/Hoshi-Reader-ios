@@ -10,7 +10,6 @@
 		17BD49237BCE6C5B3EA256DB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB85D2068BD83A02D2382159 /* Foundation.framework */; };
 		482B74F22F4664CB00398222 /* SwiftUIIntrospect in Frameworks */ = {isa = PBXBuildFile; productRef = 482B74F12F4664CB00398222 /* SwiftUIIntrospect */; };
 		48568A5B2F1E7F5C00F9C126 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 48568A462F1E7F5C00F9C126 /* Assets.xcassets */; };
-		48568A5C2F1E7F5C00F9C126 /* HoshiIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 48568A472F1E7F5C00F9C126 /* HoshiIcon.icon */; };
 		48568CD32F1EC9A400F9C126 /* EPUBKit in Frameworks */ = {isa = PBXBuildFile; productRef = 48568CD22F1EC9A400F9C126 /* EPUBKit */; };
 		48BC0BDF2F5C316B00EDAC3F /* CHoshiDicts in Frameworks */ = {isa = PBXBuildFile; productRef = 48BC0BDE2F5C316B00EDAC3F /* CHoshiDicts */; };
 		48C8125F2F5F47C000127630 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */; };
@@ -105,9 +104,8 @@
 		3687A10FCC7BC8CDB166EAAE /* ReaderPreferencesParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReaderPreferencesParityTests.swift; sourceTree = "<group>"; };
 		3F44EE274C884DCEA4A90C99 /* NewsTabUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewsTabUITests.swift; sourceTree = "<group>"; };
 		48568A462F1E7F5C00F9C126 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		48568A472F1E7F5C00F9C126 /* HoshiIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = HoshiIcon.icon; sourceTree = "<group>"; };
 		48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		48D95BC52F1BF4D80074AD70 /* Hoshi Reader.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Hoshi Reader.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		48D95BC52F1BF4D80074AD70 /* Sui Manga.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Sui Manga.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		48FE8D462F76AB88002C2C49 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EE6364803C44F1297A0F86A /* StatisticsParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatisticsParityTests.swift; sourceTree = "<group>"; };
 		5FF6364803C44F1297A0F862 /* NewsPipelineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewsPipelineTests.swift; sourceTree = "<group>"; };
@@ -318,8 +316,7 @@
 				48568A7B2F1E926300F9C126 /* Models */,
 				48568A7D2F1E926300F9C126 /* Util */,
 				48568A462F1E7F5C00F9C126 /* Assets.xcassets */,
-				48568A472F1E7F5C00F9C126 /* HoshiIcon.icon */,
-				48D95BC52F1BF4D80074AD70 /* Hoshi Reader.app */,
+				48D95BC52F1BF4D80074AD70 /* Sui Manga.app */,
 				48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */,
 				48FE8D462F76AB88002C2C49 /* ShareExtension.appex */,
 				48FE8D472F76AB88002C2C49 /* ShareExtension */,
@@ -443,8 +440,8 @@
 				48BC0BDE2F5C316B00EDAC3F /* CHoshiDicts */,
 				A70000000000000000000003 /* Textual */,
 			);
-			productName = "Hoshi Reader";
-			productReference = 48D95BC52F1BF4D80074AD70 /* Hoshi Reader.app */;
+			productName = "Sui Manga";
+			productReference = 48D95BC52F1BF4D80074AD70 /* Sui Manga.app */;
 			productType = "com.apple.product-type.application";
 		};
 		48FE8D452F76AB88002C2C49 /* ShareExtension */ = {
@@ -549,7 +546,6 @@
 			files = (
 				48568A5B2F1E7F5C00F9C126 /* Assets.xcassets in Resources */,
 				48C8125F2F5F47C000127630 /* PrivacyInfo.xcprivacy in Resources */,
-				48568A5C2F1E7F5C00F9C126 /* HoshiIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -699,7 +695,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshi.HoshiReaderUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -719,7 +715,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshi.HoshiReaderTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -729,7 +725,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hoshi Reader.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hoshi Reader";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sui Manga.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sui Manga";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -896,8 +892,8 @@
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
 				OTHER_LDFLAGS = ("$(inherited)", "$(TARGET_TEMP_DIR)/libhoshi_core.a");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshireader;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui;
+				PRODUCT_NAME = "Sui Manga";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -940,8 +936,8 @@
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
 				OTHER_LDFLAGS = ("$(inherited)", "$(TARGET_TEMP_DIR)/libhoshi_core.a");
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshireader;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui;
+				PRODUCT_NAME = "Sui Manga";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -971,7 +967,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshireader.ShareExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1000,7 +996,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshireader.ShareExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1018,7 +1014,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshi.HoshiReaderUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -1039,7 +1035,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dragosristache.hoshi.HoshiReaderTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -1049,7 +1045,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hoshi Reader.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hoshi Reader";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sui Manga.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sui Manga";
 			};
 			name = Debug;
 		};

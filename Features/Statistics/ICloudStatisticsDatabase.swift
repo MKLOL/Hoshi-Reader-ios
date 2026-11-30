@@ -38,7 +38,7 @@ nonisolated protocol ICloudStatisticsTransport: Sendable {
 }
 
 nonisolated struct ICloudStatisticsDatabase: ICloudStatisticsTransport {
-    static let containerID = "iCloud.com.dragosristache.suimanga"
+    static let containerID = "iCloud.com.ristache.sui"
     static let type = "ReadingStatisticsDay"
     static let zoneID = CKRecordZone.ID(zoneName: "ReadingStatistics", ownerName: CKCurrentUserDefaultName)
     let container = CKContainer(identifier: containerID)

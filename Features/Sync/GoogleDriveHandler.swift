@@ -74,7 +74,7 @@ class GoogleDriveHandler {
     static let shared = GoogleDriveHandler()
     private static let rootFolderIdKey = "GoogleDriveHandler.rootFolderId"
     private static let titleToFolderIdKey = "GoogleDriveHandler.titleToFolderId"
-    private let log = Logger(subsystem: "com.dragosristache.hoshi", category: "GoogleDrive")
+    private let log = Logger(subsystem: "com.ristache.sui", category: "GoogleDrive")
     
     private var rootFolderId: String?
     private var titleToFolderId: [String: String]

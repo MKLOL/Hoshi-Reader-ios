@@ -74,7 +74,7 @@ nonisolated struct DiagnosticsReport: Sendable {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "yyyyMMdd-HHmmss"
-        return "hoshi-diagnostics-\(formatter.string(from: now)).txt"
+        return "sui-manga-diagnostics-\(formatter.string(from: now)).txt"
     }
 
     static func stamp(_ date: Date) -> String { date.formatted(.iso8601) }

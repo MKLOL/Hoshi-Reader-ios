@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 /// Background shard preparation must never overwrite a reader save, import or removed book.
 nonisolated final class StatisticsPerformanceTests: XCTestCase {

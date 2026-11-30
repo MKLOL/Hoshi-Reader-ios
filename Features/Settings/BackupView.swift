@@ -59,7 +59,7 @@ struct BackupView: View {
         }
         .fileImporter(
             isPresented: $isImporting,
-            allowedContentTypes: [UTType(filenameExtension: "hoshi")!]
+            allowedContentTypes: [UTType(exportedAs: "com.ristache.sui.backup")] + [UTType(filenameExtension: "hoshi")].compactMap { $0 }
         ) { result in
             if case .success(let url) = result {
                 pendingRestore = url
@@ -110,7 +110,7 @@ struct BackupView: View {
         operation = Task.detached {
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-            let archiveName = "\(folder)_\(formatter.string(from: Date())).hoshi"
+            let archiveName = "\(folder)_\(formatter.string(from: Date())).suimanga"
             let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(archiveName)
             guard SSZipArchive.createZipFile(
                 atPath: tempURL.path(percentEncoded: false),

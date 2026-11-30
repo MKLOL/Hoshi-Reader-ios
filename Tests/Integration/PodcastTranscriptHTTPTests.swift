@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 /// Real authenticated HTTP and the production background URLSession delegate chain.
 nonisolated final class PodcastTranscriptHTTPTests: XCTestCase {

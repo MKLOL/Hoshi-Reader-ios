@@ -1,6 +1,6 @@
 import XCTest
 import CryptoKit
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class UsageParityTests: XCTestCase {
     private func event(_ type: UsageEventType, date: Date, started: Date? = nil, text: String? = nil, term: String? = nil, source: String? = nil, found: Bool = true) -> UsageEvent {

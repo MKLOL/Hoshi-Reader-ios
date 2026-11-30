@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 /// Android `MangaReadingPaceTest`: completed manga pages persist as a per-day/device seconds
 /// histogram and merge without losing samples. The ETA trims reliable page observations.

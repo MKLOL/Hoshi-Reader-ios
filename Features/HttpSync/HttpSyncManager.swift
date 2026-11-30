@@ -26,10 +26,10 @@ final class HttpSyncManager {
     static let shared = HttpSyncManager()
 
     /// Sync diagnostics. Inspect on a connected device with:
-    ///   log stream --predicate 'subsystem == "com.dragosristache.hoshi" && category == "HttpSync"'
+    ///   log stream --predicate 'subsystem == "com.ristache.sui" && category == "HttpSync"'
     /// or in Console.app filtered to the Hoshi Reader process. Errors are logged at .error so they
     /// survive in the persistent log store even when the app isn't attached to a debugger.
-    private let log = Logger(subsystem: "com.dragosristache.hoshi", category: "HttpSync")
+    private let log = Logger(subsystem: "com.ristache.sui", category: "HttpSync")
 
     /// True while a `syncNow()` reconcile is in flight (drives the settings screen spinner).
     private(set) var isSyncing = false

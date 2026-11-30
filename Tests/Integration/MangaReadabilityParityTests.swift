@@ -1,7 +1,7 @@
 import XCTest
 import WebKit
 import SwiftUI
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class MangaReadabilityParityTests: XCTestCase {
     private var page: MokuroPage {

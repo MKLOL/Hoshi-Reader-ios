@@ -2,7 +2,7 @@ import XCTest
 import UIKit
 import CHoshiDicts
 import CxxStdlib
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class FirstLaunchSetupTests: XCTestCase {
     @MainActor func testWelcomeCanBeSkippedAndReopened() throws {
@@ -131,7 +131,7 @@ nonisolated final class DictionaryDownloadTests: XCTestCase {
         XCTAssertEqual(requests.count, 2)
         XCTAssertEqual(requests[0].cachePolicy, .reloadIgnoringLocalAndRemoteCacheData)
         XCTAssertEqual(requests[1].cachePolicy, .reloadIgnoringLocalAndRemoteCacheData)
-        XCTAssertNotNil(URLComponents(url: try XCTUnwrap(requests[1].url), resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "hoshi_retry" })
+        XCTAssertNotNil(URLComponents(url: try XCTUnwrap(requests[1].url), resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "sui_retry" })
         XCTAssertFalse(FileManager.default.fileExists(atPath: files[0].path))
         XCTAssertEqual(try Data(contentsOf: file), Self.fixtureArchive)
     }

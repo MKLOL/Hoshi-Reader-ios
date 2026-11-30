@@ -2,7 +2,7 @@ import XCTest
 import EPUBKit
 import SwiftUI
 import WebKit
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class FeatureParityTests: XCTestCase {
     func testUnchangedUnshelvedMetadataDoesNotCreateAShelfEdit() {

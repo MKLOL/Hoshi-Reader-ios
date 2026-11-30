@@ -98,7 +98,7 @@ nonisolated enum DictionaryDownloads {
                             // Also bypass intermediary caches holding an expired GitHub redirect.
                             var components = original.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
                             var items = components?.queryItems ?? []
-                            items.append(.init(name: "hoshi_retry", value: UUID().uuidString))
+                            items.append(.init(name: "sui_retry", value: UUID().uuidString))
                             components?.queryItems = items
                             request.url = components?.url ?? original.url
                         }

@@ -102,7 +102,7 @@ def main():
         # UI scenarios start from a fresh install, as a reader's first sync would.
         # Uninstalling needs a booted device; booting one that already runs fails harmlessly.
         subprocess.run(["xcrun", "simctl", "boot", device], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        subprocess.run(["xcrun", "simctl", "uninstall", device, "com.dragosristache.hoshireader"], check=True)
+        subprocess.run(["xcrun", "simctl", "uninstall", device, "com.ristache.sui"], check=True)
         with sync_server() as (base, token), log.open("w") as output:
             # xcodebuild hands TEST_RUNNER_ variables to the UI test runner without the prefix.
             ui_env = dict(env, TEST_RUNNER_HOSHI_KV_BASE_URL=base, TEST_RUNNER_HOSHI_KV_TOKEN=token)

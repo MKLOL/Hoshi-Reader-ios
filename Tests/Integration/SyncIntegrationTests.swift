@@ -1,6 +1,6 @@
 import SwiftUI
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 /// The production iOS sync stack — `HttpSyncManager`, `HttpSyncReconciler`, the payload codec
 /// and `HttpSyncKvClient` — against the real test server over real HTTP, seeded with the corpus

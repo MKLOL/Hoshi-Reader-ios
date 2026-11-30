@@ -1,5 +1,5 @@
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class RecentParitySafetyTests: XCTestCase {
     /// Picking a folder imports every EPUB inside it, at any depth, and nothing else from it.

@@ -11,7 +11,7 @@ import UIKit
 import WebKit
 
 @main
-struct HoshiReaderApp: App {
+struct SuiMangaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @State private var firstLaunchSetup = FirstLaunchSetup.shared
@@ -118,9 +118,9 @@ struct HoshiReaderApp: App {
             }
             .onChange(of: shortcutHandler.pendingType, initial: true) { _, type in
                 switch type {
-                case "com.dragosristache.hoshi.books":
+                case "com.ristache.sui.books":
                     pendingTab = 0
-                case "com.dragosristache.hoshi.dictionary":
+                case "com.ristache.sui.dictionary":
                     pendingLookup = ""
                 default:
                     break
@@ -154,7 +154,7 @@ struct HoshiReaderApp: App {
     }
 
     private func handleURL(_ url: URL) {
-        if url.scheme == "hoshi" {
+        if url.scheme == "suimanga" {
             if url.host == "ankiFetch" {
                 AnkiManager.shared.fetch()
             } else if url.host == "ankiSuccess" {

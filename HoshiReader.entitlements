@@ -4,7 +4,7 @@
 <dict>
     <key>com.apple.developer.icloud-container-identifiers</key>
     <array>
-        <string>iCloud.com.dragosristache.suimanga</string>
+        <string>iCloud.com.ristache.sui</string>
     </array>
     <key>com.apple.developer.icloud-services</key>
     <array>

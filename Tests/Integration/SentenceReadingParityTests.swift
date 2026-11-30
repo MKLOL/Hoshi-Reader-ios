@@ -2,7 +2,7 @@ import XCTest
 import SwiftUI
 import WebKit
 import AVFoundation
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class SentenceReadingParityTests: XCTestCase {
     private func fixture() -> SentenceReadingProgress {

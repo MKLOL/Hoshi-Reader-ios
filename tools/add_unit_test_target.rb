@@ -18,9 +18,9 @@ unless test_target
   test_target.add_dependency(app)
   test_target.build_configurations.each do |config|
     s = config.build_settings
-    s['TEST_HOST'] = '$(BUILT_PRODUCTS_DIR)/Hoshi Reader.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Hoshi Reader'
+    s['TEST_HOST'] = '$(BUILT_PRODUCTS_DIR)/Sui Manga.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sui Manga'
     s['BUNDLE_LOADER'] = '$(TEST_HOST)'
-    s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.dragosristache.hoshi.HoshiReaderTests'
+    s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.ristache.sui.tests'
     s['PRODUCT_NAME'] = '$(TARGET_NAME)'
     s['SWIFT_VERSION'] = '6.0'
     s['SWIFT_DEFAULT_ACTOR_ISOLATION'] = 'MainActor'
@@ -50,7 +50,7 @@ Dir.glob("#{SOURCES}/*.swift").sort.each do |path|
   puts "added #{path}"
 end
 
-# `@testable import Hoshi_Reader` compiles the app module's interface, which references the
+# `@testable import Sui_Manga` compiles the app module's interface, which references the
 # hoshidicts C++ clang module; the test target must therefore build with the same C++ interop
 # and search-path settings as the app. Mirrored on every run so the two never drift.
 MIRRORED = %w[

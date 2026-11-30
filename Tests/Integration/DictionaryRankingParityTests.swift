@@ -2,7 +2,7 @@ import CHoshiDicts
 import CxxStdlib
 import Foundation
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class DictionaryRankingParityTests: XCTestCase {
     /// Same fixture as Android's native DictionaryRankingParityTest.

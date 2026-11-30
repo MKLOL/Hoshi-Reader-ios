@@ -17,7 +17,7 @@ import OSLog
 @Observable
 @MainActor
 final class NewsStore {
-    private let log = Logger(subsystem: "com.dragosristache.hoshi", category: "News")
+    private let log = Logger(subsystem: "com.ristache.sui", category: "News")
     static let shared = NewsStore()
 
     private(set) var articles: [NewsArticle] = []

@@ -2,7 +2,7 @@ import Foundation
 import OSLog
 
 nonisolated enum StatisticsMerge {
-    private static let log = Logger(subsystem: "com.dragosristache.hoshireader", category: "StatisticsMerge")
+    private static let log = Logger(subsystem: "com.ristache.sui", category: "StatisticsMerge")
 
     static func reading(_ source: [Statistics], legacyOrder: Bool = false) -> [Statistics] {
         let rows = source.filter { $0.readingTime.isFinite && $0.readingTime >= 0 && $0.charactersRead >= 0 }

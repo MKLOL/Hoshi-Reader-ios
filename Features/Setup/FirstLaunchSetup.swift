@@ -14,7 +14,7 @@ final class FirstLaunchSetup {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        // Returning Hoshi readers keep their existing shelf. They can replay the tutorial in Settings.
+        // Returning readers keep their existing shelf. They can replay the tutorial in Settings.
         isPresented = !defaults.bool(forKey: Self.finishedKey) && !defaults.bool(forKey: "firstLaunchSetup.hasLaunched")
     }
 

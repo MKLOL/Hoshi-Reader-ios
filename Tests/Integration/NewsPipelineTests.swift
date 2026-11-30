@@ -12,7 +12,7 @@
 
 import EPUBKit
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class NewsPipelineTests: XCTestCase {
     private func tempDir() throws -> URL {

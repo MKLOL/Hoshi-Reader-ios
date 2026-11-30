@@ -29,7 +29,7 @@
 			<string>Default</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.dragosristache.hoshi.colpkg</string>
+				<string>com.ristache.sui.colpkg</string>
 			</array>
 		</dict>
 		<dict>
@@ -39,7 +39,7 @@
 			<string>Default</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.dragosristache.hoshi.cbz</string>
+				<string>com.ristache.sui.cbz</string>
 				<string>public.zip-archive</string>
 			</array>
 		</dict>
@@ -50,10 +50,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.dragosristache.hoshi</string>
+			<string>com.ristache.sui</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>hoshi</string>
+				<string>suimanga</string>
 			</array>
 		</dict>
 	</array>
@@ -65,7 +65,7 @@
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Books</string>
 			<key>UIApplicationShortcutItemType</key>
-				<string>com.dragosristache.hoshi.books</string>
+				<string>com.ristache.sui.books</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
@@ -73,7 +73,7 @@
 			<key>UIApplicationShortcutItemTitle</key>
 			<string>Dictionary</string>
 			<key>UIApplicationShortcutItemType</key>
-				<string>com.dragosristache.hoshi.dictionary</string>
+				<string>com.ristache.sui.dictionary</string>
 		</dict>
 	</array>
 	<key>UIBackgroundModes</key>
@@ -82,6 +82,19 @@
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.ristache.sui.backup</string>
+			<key>UTTypeDescription</key>
+			<string>Sui Manga Backup</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.zip-archive</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict><key>public.filename-extension</key><string>suimanga</string></dict>
+		</dict>
+	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>
@@ -92,7 +105,7 @@
 			<key>UTTypeIconFiles</key>
 			<array/>
 			<key>UTTypeIdentifier</key>
-			<string>com.dragosristache.hoshi.colpkg</string>
+			<string>com.ristache.sui.colpkg</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -112,7 +125,7 @@
 			<key>UTTypeIconFiles</key>
 			<array/>
 			<key>UTTypeIdentifier</key>
-			<string>com.dragosristache.hoshi.cbz</string>
+			<string>com.ristache.sui.cbz</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

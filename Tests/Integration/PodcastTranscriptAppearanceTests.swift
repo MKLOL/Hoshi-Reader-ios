@@ -1,7 +1,7 @@
 import XCTest
 import SwiftUI
 import WebKit
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class PodcastTranscriptAppearanceTests: XCTestCase {
     @MainActor func testTranscriptGeneratesVisibleRubyAndFollowsReaderAppearanceChanges() async throws {

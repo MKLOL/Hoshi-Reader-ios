@@ -37,7 +37,13 @@ struct AboutView: View {
                 }
             }
 
-            Section("Dependencies") {
+            Section("Acknowledgements") {
+                LicenseRow(
+                    name: "Hoshi Reader",
+                    license: "GPLv3 or later",
+                    url: "https://github.com/Manhhao/Hoshi-Reader",
+                    text: "Original iOS reader by Manh-Hao Steffen Pham."
+                )
                 LicenseRow(
                     name: "AEXML (EPUBKit)",
                     license: "MIT",

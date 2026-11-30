@@ -9,7 +9,7 @@ The UITests in UITests/ZoomPopupUITests.swift are non-hermetic: they expect a mo
 The action-toolbar layout tests were written against a richer original fixture and may need it.
 
 Usage:
-    python3 tools/seed_zoom_fixture.py "$(xcrun simctl get_app_container <udid> com.dragosristache.hoshireader data)"
+    python3 tools/seed_zoom_fixture.py "$(xcrun simctl get_app_container <udid> com.ristache.sui data)"
 
 `xcodebuild test` can rotate the container UUID, so re-query the path if the shelf comes up empty.
 No third-party modules: the PNGs are written with zlib.

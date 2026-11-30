@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Hoshi Reader and push a new build to TestFlight.
+# Build Sui Manga and push a new build to TestFlight.
 #
 # One-time setup: create .shipenv next to this script (it is gitignored):
 #
@@ -25,7 +25,7 @@ PROJECT="Hoshi Reader.xcodeproj"
 SCHEME="Hoshi Reader"
 PBXPROJ="$PROJECT/project.pbxproj"
 BUILD_DIR="build/testflight"
-ARCHIVE="$BUILD_DIR/HoshiReader.xcarchive"
+ARCHIVE="$BUILD_DIR/SuiManga.xcarchive"
 
 BUMP=1
 UPLOAD=1
@@ -133,7 +133,7 @@ if (( BUMP )); then
 	}
 fi
 BUILD_NUM=$(current_build)
-echo "==> Hoshi Reader ${MARKETING} (${BUILD_NUM})  team ${TEAM_ID}"
+echo "==> Sui Manga ${MARKETING} (${BUILD_NUM})  team ${TEAM_ID}"
 
 # --- archive -----------------------------------------------------------------
 rm -rf "$ARCHIVE"

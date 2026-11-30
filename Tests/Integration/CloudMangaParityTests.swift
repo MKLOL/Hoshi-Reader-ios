@@ -1,6 +1,6 @@
 import XCTest
 import UIKit
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class CloudMangaParityTests: XCTestCase {
     @MainActor private func makeStore() -> HttpSyncCloudBooks {

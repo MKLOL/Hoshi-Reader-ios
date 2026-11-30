@@ -1,6 +1,6 @@
 import XCTest
 import CoreGraphics
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class PopupCardStyleTests: XCTestCase {
     @MainActor func testMangaCardStaysOnItsSideUsingTheGlyphWhenTheBubbleIsWide() {

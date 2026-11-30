@@ -11,7 +11,7 @@ import SwiftUI
 import CHoshiDicts
 import CxxStdlib
 
-enum DictionaryType: String {
+nonisolated enum DictionaryType: String, Sendable {
     case term = "Term"
     case frequency = "Frequency"
     case pitch = "Pitch"
@@ -235,15 +235,25 @@ class DictionaryManager {
         }
     }
     
+    nonisolated private static let recommendedDictionaries: [(name: String, url: String, type: DictionaryType)] = [
+        ("JMdict", "https://github.com/yomidevs/jmdict-yomitan/releases/latest/download/JMdict_english.json", .term),
+        ("Jiten", "https://api.jiten.moe/api/frequency-list/index", .frequency),
+    ]
+
+    private func hasRecommendedDictionary(from source: String, type: DictionaryType) -> Bool {
+        let dictionaries = type == .term ? termDictionaries : frequencyDictionaries
+        return dictionaries.contains { $0.index.indexUrl == source }
+    }
+
+    var hasRecommendedDictionaries: Bool {
+        Self.recommendedDictionaries.allSatisfy { hasRecommendedDictionary(from: $0.url, type: $0.type) }
+    }
+
     func importRecommendedDictionaries(completion: (@MainActor (Bool) -> Void)? = nil) {
         guard !isImporting, !isUpdating else { completion?(false); return }
         shouldShowError = false
         errorMessage = ""
-        let recommendedDictionaries: [(name: String, url: String, type: DictionaryType)] = [
-            ("JMdict", "https://github.com/yomidevs/jmdict-yomitan/releases/latest/download/JMdict_english.json", .term),
-            ("Jiten", "https://api.jiten.moe/api/frequency-list/index", .frequency),
-        ]
-        
+        currentImport = "Preparing dictionaries"
         isImporting = true
         
         Task.detached {
@@ -255,7 +265,8 @@ class DictionaryManager {
             }
             
             do {
-                for (name, url, type) in recommendedDictionaries {
+                for (name, url, type) in Self.recommendedDictionaries {
+                    if await self.hasRecommendedDictionary(from: url, type: type) { continue }
                     await MainActor.run {
                         self.currentImport = "Fetching \(name)"
                     }

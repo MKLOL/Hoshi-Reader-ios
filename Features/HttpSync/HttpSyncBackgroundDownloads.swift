@@ -5,7 +5,7 @@ import CryptoKit
 /// application owns only its destination and checkpoint lifetime, including process relaunch.
 @MainActor final class HttpSyncBackgroundDownloads {
     static let shared = HttpSyncBackgroundDownloads()
-    static let identifier = "com.dragosristache.hoshi.books.downloads"
+    static let identifier = "com.ristache.sui.books.downloads"
     private let delegate = HttpSyncDownloadDelegate()
     private lazy var session: URLSession = {
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.identifier)

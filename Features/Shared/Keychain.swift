@@ -62,6 +62,6 @@ enum Keychain {
 /// Account identifiers for Keychain-stored secrets.
 enum SecretKeys {
     static let openAIApiKey = "moe.antimony.hoshi.openai_api_key"
-    static let hostedLibraryToken = "com.dragosristache.hoshi.dragos-games.library-token"
+    static let hostedLibraryToken = "com.ristache.sui.dragos-games.library-token"
     static let httpSyncToken = "moe.antimony.hoshi.http_sync_token"
 }

@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "48107AB62F114021009E12D1"
-               BuildableName = "Hoshi Reader.app"
+               BuildableName = "Sui Manga.app"
                BlueprintName = "Hoshi Reader"
                ReferencedContainer = "container:Hoshi Reader.xcodeproj">
             </BuildableReference>
@@ -57,7 +57,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "48107AB62F114021009E12D1"
-            BuildableName = "Hoshi Reader.app"
+            BuildableName = "Sui Manga.app"
             BlueprintName = "Hoshi Reader"
             ReferencedContainer = "container:Hoshi Reader.xcodeproj">
          </BuildableReference>
@@ -74,7 +74,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "48107AB62F114021009E12D1"
-            BuildableName = "Hoshi Reader.app"
+            BuildableName = "Sui Manga.app"
             BlueprintName = "Hoshi Reader"
             ReferencedContainer = "container:Hoshi Reader.xcodeproj">
          </BuildableReference>

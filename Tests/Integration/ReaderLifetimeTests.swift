@@ -2,7 +2,7 @@ import EPUBKit
 import SwiftUI
 import WebKit
 import XCTest
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class ReaderLifetimeTests: XCTestCase {
     @MainActor func testActualLoaderRedrawsAndTicksKeepOneUsageSessionUntilDismissal() async throws {

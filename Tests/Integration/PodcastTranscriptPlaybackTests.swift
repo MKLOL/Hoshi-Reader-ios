@@ -2,7 +2,7 @@ import XCTest
 import SwiftUI
 import CHoshiDicts
 import CxxStdlib
-@testable import Hoshi_Reader
+@testable import Sui_Manga
 
 nonisolated final class PodcastTranscriptPlaybackTests: XCTestCase {
     @MainActor func testWordTapPausesAndOpensReaderDictionaryWithSentenceContext() async {
