@@ -12,19 +12,8 @@ import Foundation
 nonisolated enum PretranslationEngine: Hashable, Sendable {
     /// A cloud model from `ChatModelCatalog` or a custom id.
     case cloud(modelId: String)
-    /// The downloaded llama.cpp model selected in the offline translation settings.
-    case onDevice(modelId: String)
-
     var label: String {
-        switch self {
-        case .cloud(let modelId): return modelId
-        case .onDevice(let modelId): return "on-device:\(modelId)"
-        }
-    }
-
-    var isOnDevice: Bool {
-        if case .onDevice = self { return true }
-        return false
+        switch self { case .cloud(let modelId): return modelId }
     }
 }
 
@@ -33,7 +22,6 @@ nonisolated struct PretranslationConfig: Hashable, Sendable {
     /// Ask for a short vocabulary/grammar note per sentence in addition to the translation.
     var includeExplanations: Bool = true
     var customInstructions: String = ""
-    var effectiveInstructions: String { engine.isOnDevice ? "" : customInstructions }
     var sentencesPerRequest: Int = PretranslationConfig.defaultSentencesPerRequest
 
     static let defaultSentencesPerRequest = 12
@@ -42,7 +30,8 @@ nonisolated struct PretranslationConfig: Hashable, Sendable {
 
     /// The batch size the job will actually use: Anthropic's output cap forces smaller batches.
     func withEffectiveBatchSize() -> PretranslationConfig {
-        guard sentencesPerRequest == Self.defaultSentencesPerRequest, case .cloud(let modelId) = engine else { return self }
+        guard sentencesPerRequest == Self.defaultSentencesPerRequest else { return self }
+        let modelId = engine.label
         var copy = self
         if ChatModelCatalog.provider(forModelId: modelId).wireFormat == .anthropic {
             copy.sentencesPerRequest = Self.anthropicSentencesPerRequest
@@ -57,7 +46,7 @@ nonisolated struct PretranslationEstimate: Equatable, Sendable {
     let characterCount: Int
     let inputTokens: Int
     let outputTokens: Int
-    /// Nil when the model's price is unknown or the engine runs on-device.
+    /// Nil when the model's price is unknown for this model.
     let costUsd: Double?
 }
 

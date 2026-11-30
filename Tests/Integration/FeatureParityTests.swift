@@ -89,10 +89,17 @@ nonisolated final class FeatureParityTests: XCTestCase {
         XCTAssertEqual(result.model, "New")
         XCTAssertTrue(result.mappings.isEmpty)
     }
-    func testTinyOfflineModelAndLegacyDownloadsRemainDiscoverable() {
-        XCTAssertEqual(LlmModelCatalog.byId("qwen3.5-0.8b-q4km")?.contextLength, 4096)
-        XCTAssertNotNil(LlmModelCatalog.byId("qwen2.5-7b-instruct-q4km"))
-        XCTAssertEqual(Set(LlmModelCatalog.all.map(\.id)).count, LlmModelCatalog.all.count)
+    @MainActor func testUpgradeReclaimsOnlyKnownModelDownloads() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let directory = root.appendingPathComponent("Models")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let known = "Qwen3.5-2B-Q4_K_M.gguf"
+        for name in [known, known + ".part", "my-model.gguf", "notes.txt"] {
+            try Data([1]).write(to: directory.appendingPathComponent(name))
+        }
+        BookStorage.removeLegacyModelDownloads(in: root)
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: directory.path)), ["my-model.gguf", "notes.txt"])
     }
 
     @MainActor func testFullScreenReadingModeKeepsSessionUntilReaderWindowDismissal() async throws {

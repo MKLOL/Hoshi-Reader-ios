@@ -19,6 +19,18 @@ nonisolated final class MangaReadabilityParityTests: XCTestCase {
             smallTextThreshold: threshold, showFurigana: furigana)
     }
 
+    @MainActor func testCopyOnlyPageOmitsTranslateEvenAfterAnEnabledPageWasCached() async {
+        var settings = config(copy: true)
+        let cache = MangaPageRenderCache()
+        let enabled = await cache.htmlFor(page: page, config: settings)
+        XCTAssertTrue(enabled.contains(#"<button class="ocr-action-btn ocr-ai-btn""#))
+        settings.showTranslationButton = false
+        let copyOnly = await cache.htmlFor(page: page, config: settings)
+        XCTAssertFalse(copyOnly.contains(#"<button class="ocr-action-btn ocr-ai-btn""#))
+        XCTAssertTrue(copyOnly.contains(#"<button class="ocr-action-btn ocr-copy-btn""#))
+        XCTAssertFalse(copyOnly.contains(#"<body class="translate-only""#))
+    }
+
     @MainActor func testSmallTextPreferenceDefaultsOnAndPersistsIndependentlyOfCardSettings() {
         let defaults = UserDefaults.standard, key = "mangaEnlargeSmallText"
         let saved = defaults.object(forKey: key)

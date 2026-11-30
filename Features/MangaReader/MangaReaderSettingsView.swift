@@ -29,8 +29,10 @@ struct MangaReaderSettingsView: View {
 
             Section {
                 Toggle("Single-tap Lookup", isOn: $userConfig.mangaSingleTapLookup)
-                Toggle("Show translation button", isOn: $userConfig.mangaShowActionButtons)
-                Toggle("Show Copy button", isOn: $userConfig.mangaShowCopyButton)
+                if AiChatSettingsStore.shared.showsReaderTranslationControls {
+                    Toggle("Show translation button", isOn: $userConfig.mangaShowActionButtons)
+                    Toggle("Show Copy button", isOn: $userConfig.mangaShowCopyButton)
+                }
                 Toggle("Scan Non-Japanese Text", isOn: $userConfig.mangaScanNonJapaneseText)
             } header: { Text("Bubble actions") } footer: {
                 Text("Single-tap lookup reveals and looks up a bubble on the first tap. When off, the first tap reveals the text and a second tap looks it up.")

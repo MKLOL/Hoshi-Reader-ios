@@ -23,6 +23,7 @@ nonisolated struct MangaPageRenderConfig: Hashable, Sendable {
     let showActionButtons: Bool
     let selectionScript: String
     var showCopyButton: Bool = false
+    var showTranslationButton: Bool = true
     var enlargeSmallText: Bool = true
     var textEnlargementAmount = MangaTextEnlargement.defaults.amount
     var smallTextThreshold = MangaTextEnlargement.defaults.threshold
@@ -81,6 +82,7 @@ actor MangaPageRenderCache {
             useNotoSansJpFont: config.useNotoSansJpFont,
             showActionButtons: config.showActionButtons,
             showCopyButton: config.showCopyButton,
+            showTranslationButton: config.showTranslationButton,
             enlargeSmallText: config.enlargeSmallText,
             textEnlargementAmount: config.textEnlargementAmount,
             smallTextThreshold: config.smallTextThreshold,

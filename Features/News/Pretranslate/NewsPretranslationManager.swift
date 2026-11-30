@@ -6,7 +6,7 @@
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
 //  Process-wide queue of pre-translation jobs and their states. Jobs run one at a time (the cloud
-//  clients have no rate limiting and the on-device model is strictly serial) inside a Task that
+//  clients have no rate limiting) inside a Task that
 //  holds a UIKit background task, so leaving the app mid-job gives it the platform's grace period
 //  instead of stopping it instantly. Partial results are written (and uploaded when sync is
 //  configured) when a job fails or is cancelled, unless a sidecar from another model or prompt,
@@ -100,7 +100,7 @@ final class NewsPretranslationManager {
         defer { if queue.isEmpty { endBackgroundTask() } }
         let bookId = request.bookId
         let label = request.config.engine.label
-        let promptId = SentenceBatchPrompt.promptId(includeExplanations: request.config.includeExplanations, customInstructions: request.config.effectiveInstructions)
+        let promptId = SentenceBatchPrompt.promptId(includeExplanations: request.config.includeExplanations, customInstructions: request.config.customInstructions)
         let sink = PretranslationSink()
         var plan: PretranslationPlan?
         var root: URL?
@@ -134,21 +134,12 @@ final class NewsPretranslationManager {
             root = bookRoot
             guard let bookSyncId = syncId(for: book) else { throw PretranslationFailure("The article has no sync identity.") }
             let config = request.config.withEffectiveBatchSize()
-            let translator: any SentenceTranslating
-            switch config.engine {
-            case .cloud(let modelId):
-                let provider = ChatModelCatalog.provider(forModelId: modelId)
-                let apiKey = AiChatSettingsStore.shared.apiKey(for: provider)
-                guard !apiKey.isEmpty else { throw PretranslationFailure("Add a \(provider.displayName) API key in Settings › AI before starting.") }
-                translator = CloudSentenceTranslator(provider: provider, apiKey: apiKey, modelId: modelId, customInstructions: config.effectiveInstructions)
-            case .onDevice(let modelId):
-                // The offline manager always runs the model selected in settings.
-                let selected = OfflineTranslationSettingsStore.shared.selectedModel
-                guard selected.id == modelId, ModelDownloadManager.shared.isDownloaded(selected) else {
-                    throw PretranslationFailure("Select and download \(modelId) as the offline translation model in Settings first.")
-                }
-                translator = OnDeviceSentenceTranslator()
+            let modelId = config.engine.label
+            let provider = ChatModelCatalog.provider(forModelId: modelId)
+            guard AiChatSettingsStore.shared.permitsRequests(to: provider) else {
+                throw PretranslationFailure("Enable \(provider.displayName) in Translation provider before starting.")
             }
+            let translator = CloudSentenceTranslator(provider: provider, modelId: modelId, customInstructions: config.customInstructions)
             let built = try await Task.detached { try PretranslationPlanner.plan(bookId: bookId, syncId: bookSyncId, bookRoot: bookRoot, config: config) }.value
             plan = built
             guard !built.sentences.isEmpty else { throw PretranslationFailure("The article has no sentences to translate.") }

@@ -59,6 +59,23 @@ nonisolated final class AiRequestLifetimeTests: XCTestCase {
         registry.update(second, state: .result(reply()), backend: "Test")
     }
 
+    @MainActor func testConsentIsLocalToProviderAndClearedWhenRemovingKey() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let provider = ChatProvider(id: suite, displayName: "Fixture", baseURL: "", wireFormat: .openAICompatible,
+                                    keychainKey: suite, keysURL: "")
+        let settings = AiChatSettingsStore(defaults: defaults)
+        defer { settings.setApiKey("", for: provider); defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(settings.setApiKey("test-key", for: provider))
+        XCTAssertFalse(settings.permitsRequests(to: provider))
+        settings.setSharingAllowed(true, for: provider)
+        XCTAssertTrue(AiChatSettingsStore(defaults: defaults).permitsRequests(to: provider))
+        XCTAssertFalse(settings.permitsRequests(to: ChatModelCatalog.google))
+        XCTAssertTrue(settings.setApiKey("", for: provider))
+        XCTAssertTrue(settings.setApiKey("replacement", for: provider))
+        XCTAssertFalse(settings.permitsRequests(to: provider))
+    }
+
     private func reply() -> AiChatEntry {
         .init(bubbleText: "猫", prompt: "Translate", model: "test", response: "Cat", timestampSeconds: 1)
     }

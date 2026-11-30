@@ -38,7 +38,10 @@ final class AiChatSettingsStore {
     func setApiKey(_ value: String, for provider: ChatProvider) -> Bool {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         let saved = Keychain.set(trimmed.isEmpty ? nil : trimmed, for: provider.keychainKey)
-        if saved { apiKeyRevision &+= 1 }
+        if saved {
+            apiKeyRevision &+= 1
+            if trimmed.isEmpty { setSharingAllowed(false, for: provider) }
+        }
         return saved
     }
 
@@ -63,8 +66,35 @@ final class AiChatSettingsStore {
         !apiKey(for: currentProvider).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    // Permission belongs to one provider on this device. Sync can select a model but cannot
+    // grant its provider access to selected text or images.
+    private var allowedProviderIDs: Set<String>
+    func authorizedKey(for provider: ChatProvider) -> String? {
+        guard allowedProviderIDs.contains(provider.id) else { return nil }
+        let key = apiKey(for: provider)
+        return key.isEmpty ? nil : key
+    }
+
+    func permitsRequests(to provider: ChatProvider) -> Bool { authorizedKey(for: provider) != nil }
+    var canTranslate: Bool { permitsRequests(to: currentProvider) }
+
+    var showsReaderTranslationControls: Bool {
+#if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        if environment["HOSHI_UI_TESTING"] == "1", environment["HOSHI_UI_TESTING_AI_STUB"] == "1" { return true }
+#endif
+        return canTranslate
+    }
+
+    func setSharingAllowed(_ allowed: Bool, for provider: ChatProvider) {
+        if allowed { allowedProviderIDs.insert(provider.id) }
+        else { allowedProviderIDs.remove(provider.id) }
+        defaults.set(Array(allowedProviderIDs), forKey: Keys.allowedProviders)
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        allowedProviderIDs = Set(defaults.stringArray(forKey: Keys.allowedProviders) ?? [])
         let storedModel = defaults.string(forKey: Keys.model)
         let originalModel = (storedModel?.isEmpty == false) ? storedModel! : AiChatDefaults.model
         model = ChatModelCatalog.replacementModelId(for: originalModel)
@@ -176,6 +206,7 @@ final class AiChatSettingsStore {
     }
 
     private enum Keys {
+        static let allowedProviders = "aiChat.consentedProviders.v1"
         static let model = "aiChat.model"
         static let promptText = "aiChat.promptText"
         static let imagePromptText = "aiChat.imagePromptText"

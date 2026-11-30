@@ -56,10 +56,38 @@ struct BookStorage {
         return url
     }
     
+    /// Earlier builds downloaded these files into this app-owned directory. Leave other files
+    /// in place even when a user has put a custom model beside a catalog download.
+    static func removeLegacyModelDownloads(in appSupport: URL) {
+        let directory = appSupport.appendingPathComponent("Models", isDirectory: true)
+        let names = Set([
+            "gemma-2-2b-jpn-it-translate-Q8_0.gguf",
+            "Qwen3.5-9B-Q3_K_S.gguf",
+            "Qwen3.5-4B-Q4_K_M.gguf",
+            "Qwen3.5-2B-Q4_K_M.gguf",
+            "Qwen_Qwen3.5-0.8B-Q4_K_M.gguf",
+            "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+            "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+            "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+            "Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
+        ])
+        let manager = FileManager.default
+        guard let directoryValues = try? directory.resourceValues(forKeys: [.isSymbolicLinkKey]),
+              directoryValues.isSymbolicLink != true,
+              let files = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isRegularFileKey]) else { return }
+        for file in files {
+            let name = file.pathExtension == "part" ? file.deletingPathExtension().lastPathComponent : file.lastPathComponent
+            if names.contains(name), (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true {
+                try? manager.removeItem(at: file)
+            }
+        }
+    }
+
     static func migrateFromDocuments() {
         guard let appSupport = try? getAppDirectory(),
               let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         
+        removeLegacyModelDownloads(in: appSupport)
         let migrated = UserDefaults.standard.bool(forKey: "migratedToAppSupport")
         guard !migrated else { return }
         

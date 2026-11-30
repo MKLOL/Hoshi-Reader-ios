@@ -132,17 +132,19 @@ struct SentenceReaderView: View {
                     .font(.caption.monospacedDigit())
                     .opacity(0.7)
             }
-            Menu {
-                Button { paneLayout = "stacked"; dismissPopups() } label: {
-                    Label("Above and below", systemImage: paneLayout == "stacked" ? "checkmark" : "rectangle.split.1x2")
+            if AiChatSettingsStore.shared.canTranslate {
+                Menu {
+                    Button { paneLayout = "stacked"; dismissPopups() } label: {
+                        Label("Above and below", systemImage: paneLayout == "stacked" ? "checkmark" : "rectangle.split.1x2")
+                    }
+                    Button { paneLayout = "side-by-side"; dismissPopups() } label: {
+                        Label("Side by side", systemImage: paneLayout == "side-by-side" ? "checkmark" : "rectangle.split.2x1")
+                    }
+                } label: {
+                    Image(systemName: paneLayout == "side-by-side" ? "rectangle.split.2x1" : "rectangle.split.1x2")
                 }
-                Button { paneLayout = "side-by-side"; dismissPopups() } label: {
-                    Label("Side by side", systemImage: paneLayout == "side-by-side" ? "checkmark" : "rectangle.split.2x1")
-                }
-            } label: {
-                Image(systemName: paneLayout == "side-by-side" ? "rectangle.split.2x1" : "rectangle.split.1x2")
+                .accessibilityLabel("Sentence layout")
             }
-            .accessibilityLabel("Sentence layout")
             Button { dismissPopups(); showAppearance = true } label: {
                 Image(systemName: "textformat.size").font(.headline)
             }
@@ -156,7 +158,9 @@ struct SentenceReaderView: View {
     /// Each pane scrolls independently, leaving long Japanese text and translation tables reachable.
     private func sentencePanes(_ sentenceBook: SentenceBook) -> some View {
         GeometryReader { geometry in
-            if translationExpanded && paneLayout == "side-by-side" {
+            if !AiChatSettingsStore.shared.canTranslate {
+                sentenceArea(sentenceBook)
+            } else if translationExpanded && paneLayout == "side-by-side" {
                 HStack(spacing: 0) {
                     sentenceArea(sentenceBook).frame(width: geometry.size.width / 2)
                     translationPanel.frame(width: geometry.size.width / 2)

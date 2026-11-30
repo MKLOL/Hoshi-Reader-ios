@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		01DFBF552FD2710700CE1CD2 /* LLM in Frameworks */ = {isa = PBXBuildFile; productRef = D11A0000000000000000BBBB /* LLM */; };
 		17BD49237BCE6C5B3EA256DB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB85D2068BD83A02D2382159 /* Foundation.framework */; };
 		482B74F22F4664CB00398222 /* SwiftUIIntrospect in Frameworks */ = {isa = PBXBuildFile; productRef = 482B74F12F4664CB00398222 /* SwiftUIIntrospect */; };
 		48568A5B2F1E7F5C00F9C126 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 48568A462F1E7F5C00F9C126 /* Assets.xcassets */; };
@@ -192,6 +191,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				BookProcessor.swift,
+				CxxStringInterop.swift,
 				CoverImage.swift,
 				Extensions.swift,
 			);
@@ -261,7 +261,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				01DFBF552FD2710700CE1CD2 /* LLM in Frameworks */,
 				A70000000000000000000001 /* Textual in Frameworks */,
 				48568CD32F1EC9A400F9C126 /* EPUBKit in Frameworks */,
 				482B74F22F4664CB00398222 /* SwiftUIIntrospect in Frameworks */,
@@ -442,7 +441,6 @@
 				48568CD22F1EC9A400F9C126 /* EPUBKit */,
 				482B74F12F4664CB00398222 /* SwiftUIIntrospect */,
 				48BC0BDE2F5C316B00EDAC3F /* CHoshiDicts */,
-				D11A0000000000000000BBBB /* LLM */,
 				A70000000000000000000003 /* Textual */,
 			);
 			productName = "Hoshi Reader";
@@ -522,7 +520,6 @@
 				48568CD12F1EC9A400F9C126 /* XCLocalSwiftPackageReference "EPUBKit" */,
 				48A18AB92F465F1F00AC8514 /* XCRemoteSwiftPackageReference "SwiftUI-Introspect" */,
 				48BC0BDD2F5C316B00EDAC3F /* XCRemoteSwiftPackageReference "hoshidicts" */,
-				D11A0000000000000000AAAA /* XCLocalSwiftPackageReference "LLM.swift" */,
 				A70000000000000000000002 /* XCRemoteSwiftPackageReference "textual" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -881,12 +878,12 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "HoshiReader-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Hoshi;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Allow Hoshi Reader to access AnkiConnect and HTTP sync servers on your local network.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow Hoshi Reader to save images to your photo library.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Allow Sui Manga to access AnkiConnect and HTTP sync servers on your local network.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow Sui Manga to save images to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -925,12 +922,12 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "HoshiReader-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = Hoshi;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Allow Hoshi Reader to access AnkiConnect and HTTP sync servers on your local network.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow Hoshi Reader to save images to your photo library.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Allow Sui Manga to access AnkiConnect and HTTP sync servers on your local network.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow Sui Manga to save images to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -966,7 +963,7 @@
 				DEVELOPMENT_TEAM = XR83Z84FJZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = ShareExtension;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -995,7 +992,7 @@
 				DEVELOPMENT_TEAM = XR83Z84FJZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = ShareExtension;
+				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1111,10 +1108,6 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Libraries/EPUBKit;
 		};
-		D11A0000000000000000AAAA /* XCLocalSwiftPackageReference "LLM.swift" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Libraries/LLM.swift;
-		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1164,10 +1157,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A70000000000000000000002 /* XCRemoteSwiftPackageReference "textual" */;
 			productName = Textual;
-		};
-		D11A0000000000000000BBBB /* LLM */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = LLM;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -177,7 +177,7 @@ struct MangaAiPopupView: View {
     private var headerTitle: String {
         if previewEntry != nil { return "Pre-translated" }
         if showHistory || controller.state == .browsingHistory { return "Translation history" }
-        return controller.state.isOnDevice ? "On-device translation" : controller.activeBackendName
+        return controller.activeBackendName
     }
 
     // MARK: - Current exchange
@@ -188,9 +188,10 @@ struct MangaAiPopupView: View {
         switch controller.state {
         case .idle:
             EmptyView()
-        case .loading(let bubbleText, let onDevice):
+        case .loading(let bubbleText):
             bubbleHeader(bubbleText)
-            loadingBody(bubbleText: bubbleText, onDevice: onDevice)
+            ProgressView("Asking \(controller.activeBackendName)…")
+                .modifier(CardFont(style: .subheadline))
         case .result(let entry):
             entryView(entry)
             // A pre-translated reply is instant and free, so it is what a tap shows. Offer the
@@ -214,41 +215,6 @@ struct MangaAiPopupView: View {
         }
     }
 
-    }
-
-    /// Loading state. For the on-device path it shows "Translating on-device…" plus the live reply
-    /// forming + a live tok/s counter (observed from `OfflineLlmManager.generationProgress`). The
-    /// cloud path names the provider actually receiving the request.
-    @ViewBuilder
-    private func loadingBody(bubbleText: String, onDevice: Bool) -> some View {
-        // The model translates one bubble at a time. Its progress belongs to this popup only
-        // while it is working on this bubble; until then this request is waiting its turn.
-        let running = onDevice ? OfflineLlmManager.shared.generationProgress : nil
-        let progress = running?.source == bubbleText ? running : nil
-        let waiting = onDevice && running != nil && progress == nil
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                ProgressView()
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(waiting ? "Waiting for an earlier translation…" : onDevice ? "Translating on-device…" : "Asking \(controller.activeBackendName)…")
-                        .modifier(CardFont(style: .subheadline))
-                        .foregroundStyle(.secondary)
-                    // Live tok/s while the on-device model generates, including hidden thinking
-                    // tokens so private reasoning progress is visible without showing its text.
-                    if let progress, progress.totalTokens > 0 {
-                        Text(String(format: "⚡ %.1f tok/s · %d answer tokens · %d thinking tokens",
-                                    progress.tokensPerSecond, progress.tokens, progress.thinkingTokens))
-                            .modifier(CardFont(style: .caption2))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            // Stream the partial reply as it forms (rendered like the final response so tapping a
-            // Japanese word still works once it lands).
-            if let progress, !progress.partialText.isEmpty {
-                responseText(progress.partialText)
-            }
-        }
     }
 
     @ViewBuilder

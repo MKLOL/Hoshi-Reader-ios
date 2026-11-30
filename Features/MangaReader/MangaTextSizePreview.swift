@@ -295,9 +295,11 @@ struct MangaTextSizePreview: View {
     }
 
     private func renderConfig(size: CGSize) -> MangaPageRenderConfig {
-        MangaPageRenderConfig(backgroundCssColor: "#000", scanNonJapaneseText: false,
+        let canTranslate = AiChatSettingsStore.shared.showsReaderTranslationControls
+        return MangaPageRenderConfig(backgroundCssColor: "#000", scanNonJapaneseText: false,
             viewportCssWidth: max(1, Int(size.width.rounded())), viewportCssHeight: max(1, Int(size.height.rounded())),
-            singleTapLookup: false, useNotoSansJpFont: useSans, showActionButtons: showActions, selectionScript: "", showCopyButton: showCopy,
+            singleTapLookup: false, useNotoSansJpFont: useSans, showActionButtons: !canTranslate || showActions, selectionScript: "",
+            showCopyButton: !canTranslate || showCopy, showTranslationButton: canTranslate,
             enlargeSmallText: !original && draft.enabled, textEnlargementAmount: draft.amount,
             smallTextThreshold: draft.threshold, showFurigana: furigana, textSizePreview: true)
     }

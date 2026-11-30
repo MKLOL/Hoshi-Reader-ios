@@ -23,10 +23,7 @@ import CHoshiDicts
 final class MangaAiController {
     enum State: Equatable {
         case idle
-        /// `onDevice` is true when the active engine is the local LLM rather than the ChatGPT API, so
-        /// the popup can show an "On-device translation" header + live tok/s. Mirrors Android
-        /// `AiChatUiState.onDevice`.
-        case loading(bubbleText: String, onDevice: Bool)
+        case loading(bubbleText: String)
         case result(AiChatEntry)
         case error(String)
         /// Popup open in history-only mode (browse this book's past Q&A, no active request).
@@ -36,18 +33,13 @@ final class MangaAiController {
         var bubbleText: String {
             switch self {
             case .idle: return ""
-            case .loading(let text, _): return text
+            case .loading(let text): return text
             case .result(let entry): return entry.bubbleText
             case .error: return ""
             case .browsingHistory: return ""
             }
         }
 
-        /// True when the in-flight (loading) request is being served by the on-device model.
-        var isOnDevice: Bool {
-            if case .loading(_, let onDevice) = self { return onDevice }
-            return false
-        }
     }
 
     /// The current popup state. `idle` means the popup is hidden.
@@ -69,12 +61,6 @@ final class MangaAiController {
 
     private let settings: AiChatSettingsStore
     private let history: AiChatHistoryStore
-    /// On-device translation settings + manager. When `useOnDeviceTranslation` is on and a model is
-    /// available, `ask` translates locally instead of calling a cloud provider. Cloud requests are
-    /// routed per-provider through `CloudChat` (the model id picks OpenAI / Anthropic / DeepSeek / …).
-    private let offlineSettings: OfflineTranslationSettingsStore
-    private let offlineManager: OfflineLlmManager
-    private let offlineDownloads: ModelDownloadManager
     private var task: Task<Void, Never>?
     private var requestGeneration = 0
     /// True when the reply on screen came from the pre-translation cache, so the popup can offer
@@ -89,16 +75,20 @@ final class MangaAiController {
 
     init(settings: AiChatSettingsStore = .shared,
          history: AiChatHistoryStore = .shared,
-         offlineSettings: OfflineTranslationSettingsStore = .shared,
-         offlineManager: OfflineLlmManager = .shared,
-         offlineDownloads: ModelDownloadManager = .shared, isWorker: Bool = false) {
+         isWorker: Bool = false) {
         self.isWorker = isWorker
         self.settings = settings
         self.history = history
-        self.offlineSettings = offlineSettings
-        self.offlineManager = offlineManager
-        self.offlineDownloads = offlineDownloads
         self.activeBackendName = settings.currentProvider.displayName
+    }
+
+    private var mayRequestTranslation: Bool {
+        guard settings.canTranslate else {
+            // A retry owned by the request registry must end even if the key was removed.
+            if isWorker { state = .error("Translation access is turned off.") }
+            return false
+        }
+        return true
     }
 
     // MARK: - Requests
@@ -111,12 +101,11 @@ final class MangaAiController {
     /// `pretranslations.json` instead of failing — see `serveOfflinePretranslation`.
     /// - Parameter sentenceId: an EPUB sentence's `c{spine}s{start}` address, when the request came
     ///   from a novel's translate button rather than a manga bubble. It selects which offline cache
-    ///   is consulted; everything downstream — on-device, cloud, persistence, error handling — is
-    ///   identical for both, which is why this is a parameter and not a second method.
+    ///   is consulted before the reader requests a translation from the configured provider.
     func ask(bubbleText: String, blockId: String? = nil, sentenceId: String? = nil,
              book: BookMetadata, forceLive: Bool = false) {
         let trimmed = bubbleText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty, mayRequestTranslation else { return }
         lastRequest = { [weak self] in
             self?.ask(bubbleText: trimmed, blockId: blockId, sentenceId: sentenceId, book: book, forceLive: forceLive)
         }
@@ -144,10 +133,8 @@ final class MangaAiController {
             let item = AiChatRequests.shared.request(
                 key: AiChatRequests.key(book: book, address: sentenceId ?? blockId, text: trimmed),
                 bookKey: AiChatRequests.bookKey(book), bubbleText: trimmed, force: forceLive
-            ) { [settings, history, offlineSettings, offlineManager, offlineDownloads] item in
-                let worker = MangaAiController(settings: settings, history: history,
-                    offlineSettings: offlineSettings, offlineManager: offlineManager,
-                    offlineDownloads: offlineDownloads, isWorker: true)
+            ) { [settings, history] item in
+                let worker = MangaAiController(settings: settings, history: history, isWorker: true)
                 item.worker = worker
                 worker.onEntryPersisted = { book, entry in HttpSyncManager.shared.onChatEntryPersisted(book: book, entry: entry) }
                 worker.onStateChanged = { [weak item] state, backend in
@@ -160,38 +147,20 @@ final class MangaAiController {
             return
         }
 
-        // On-device path FIRST: when the toggle is on, never silently fall back to anything else.
-        // The local model works without a network, so it outranks the pre-translation cache even
-        // in airplane mode — the cache is only a better answer than an outright failure.
-        if offlineSettings.useOnDeviceTranslation {
-            activeBackendName = "On-device translation"
-            guard !offlineDownloads.downloadedModelIds().isEmpty else {
-                state = .error("On-device translation is on but no model is downloaded. Download "
-                    + "one in Settings → On-device translation.")
-                return
-            }
-            askOnDevice(bubbleText: trimmed, book: book)
-            return
-        }
-
         let model = settings.model
         let provider = ChatModelCatalog.provider(forModelId: model)
         activeBackendName = provider.displayName
-        let apiKey = settings.apiKey(for: provider)
-        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            state = .error("Set your \(provider.displayName) API key in Settings → Translation model.")
-            return
-        }
         let prompt = settings.promptText
 
         let requestGeneration = beginRequest()
         isShowingPretranslation = false
-        state = .loading(bubbleText: trimmed, onDevice: false)
+        state = .loading(bubbleText: trimmed)
         task = Task {
             defer { self.finishRequest(generation: requestGeneration) }
             do {
                 let lookup = await Self.buildDictionaryLookup(query: trimmed)
                 guard self.isCurrentRequest(requestGeneration) else { return }
+                guard let apiKey = self.settings.authorizedKey(for: provider) else { throw CancellationError() }
                 let response = try await CloudChat.complete(
                     provider: provider, apiKey: apiKey, model: model, prompt: prompt, bubbleText: trimmed
                 )
@@ -275,47 +244,9 @@ final class MangaAiController {
         return true
     }
 
-    /// Translates a bubble fully on-device via `OfflineLlmManager`. Builds the same dictionary
-    /// lookup and persists the exchange identically to the cloud path (the synced wire shape is
-    /// unchanged), attaching a one-line tok/s telemetry footer to `debugInfo` like Android.
-    private func askOnDevice(bubbleText trimmed: String, book: BookMetadata) {
-        let prompt = settings.promptText
-
-        let requestGeneration = beginRequest()
-        isShowingPretranslation = false
-        state = .loading(bubbleText: trimmed, onDevice: true)
-        task = Task { [offlineManager] in
-            defer { self.finishRequest(generation: requestGeneration) }
-            do {
-                let lookup = await Self.buildDictionaryLookup(query: trimmed)
-                guard self.isCurrentRequest(requestGeneration) else { return }
-                let result = try await offlineManager.translate(
-                    instruction: prompt, japaneseText: trimmed
-                )
-                if !self.isCurrentRequest(requestGeneration) { return }
-                let entry = AiChatEntry(
-                    bubbleText: trimmed,
-                    prompt: prompt,
-                    // Record which on-device model produced the reply (mirrors the cloud `model`).
-                    model: result.modelId,
-                    response: result.text,
-                    timestampSeconds: Date().timeIntervalSinceReferenceDate,
-                    dictionaryLookup: lookup,
-                    debugInfo: result.debugLine
-                )
-                self.persist(entry, book: book)
-                if !self.isCurrentRequest(requestGeneration) { return }
-                self.state = .result(entry)
-            } catch {
-                if !self.isCurrentRequest(requestGeneration) { return }
-                self.state = .error(Self.message(for: error))
-            }
-        }
-    }
-
 #if DEBUG
     /// Deterministic UI-test hook for exercising the reader → in-page AI button → popup path without
-    /// depending on network or a long-running local model. Production callers should use `ask`.
+    /// sending a network request. Production callers should use `ask`.
     func resolveForUITest(bubbleText: String, book: BookMetadata) {
         guard ProcessInfo.processInfo.environment["HOSHI_UI_TESTING_AI_STUB"] == "1" else { return }
         let trimmed = bubbleText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -349,15 +280,14 @@ final class MangaAiController {
     /// Translates an image crop (rendered manga panel) via the vision endpoint, persists the
     /// exchange with the screenshot attached, and updates `state`.
     func translateCrop(image: AiChatImage, book: BookMetadata) {
+        guard mayRequestTranslation else { return }
         lastRequest = { [weak self] in self?.translateCrop(image: image, book: book) }
         if !isWorker {
             let item = AiChatRequests.shared.request(
                 key: AiChatRequests.key(book: book, address: "image", text: image.base64Data),
                 bookKey: AiChatRequests.bookKey(book), bubbleText: "Screenshot translation"
-            ) { [settings, history, offlineSettings, offlineManager, offlineDownloads] item in
-                let worker = MangaAiController(settings: settings, history: history,
-                    offlineSettings: offlineSettings, offlineManager: offlineManager,
-                    offlineDownloads: offlineDownloads, isWorker: true)
+            ) { [settings, history] item in
+                let worker = MangaAiController(settings: settings, history: history, isWorker: true)
                 item.worker = worker
                 worker.onEntryPersisted = { book, entry in HttpSyncManager.shared.onChatEntryPersisted(book: book, entry: entry) }
                 worker.onStateChanged = { [weak item] state, backend in
@@ -372,28 +302,15 @@ final class MangaAiController {
         let model = settings.model
         let provider = ChatModelCatalog.provider(forModelId: model)
         activeBackendName = provider.displayName
-        let apiKey = settings.apiKey(for: provider)
-        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            // Vision crops always use the cloud (the on-device text models aren't multimodal). If
-            // the user is on the on-device path with no API key, say so clearly.
-            if offlineSettings.useOnDeviceTranslation {
-                state = .error("Screenshot translation needs a cloud model (the on-device model "
-                    + "can't read images). Add your \(provider.displayName) API key in Settings → "
-                    + "Translation model.")
-            } else {
-                state = .error("Set your \(provider.displayName) API key in Settings → Translation model.")
-            }
-            return
-        }
         let prompt = settings.imagePromptText
         let label = "Screenshot translation"
 
         let requestGeneration = beginRequest()
-        // Vision crops always use the cloud (the on-device models aren't multimodal).
-        state = .loading(bubbleText: label, onDevice: false)
+        state = .loading(bubbleText: label)
         task = Task {
             defer { self.finishRequest(generation: requestGeneration) }
             do {
+                guard let apiKey = self.settings.authorizedKey(for: provider) else { throw CancellationError() }
                 let response = try await CloudChat.completeImage(
                     provider: provider, apiKey: apiKey, model: model, prompt: prompt, image: image
                 )

@@ -61,6 +61,7 @@ nonisolated enum MangaPageHtml {
         useNotoSansJpFont: Bool = false,
         showActionButtons: Bool = true,
         showCopyButton: Bool = false,
+        showTranslationButton: Bool = true,
         enlargeSmallText: Bool = true,
         textEnlargementAmount: Int = MangaTextEnlargement.defaults.amount,
         smallTextThreshold: Int = MangaTextEnlargement.defaults.threshold,
@@ -83,13 +84,13 @@ nonisolated enum MangaPageHtml {
         if let leftPage {
             frames += frameHtml(page: leftPage, availableWidth: perPageWidth,
                                 viewportHeight: viewportHeight,
-                                showActionButtons: showActionButtons, enlargeSmallText: enlargeSmallText,
+                                showActionButtons: showActionButtons, showTranslationButton: showTranslationButton, enlargeSmallText: enlargeSmallText,
                                 textEnlargementAmount: textEnlargementAmount, smallTextThreshold: smallTextThreshold, showFurigana: showFurigana, imageURL: imageSources[leftPage.imagePath])
             frames += "\n"
         }
         frames += frameHtml(page: page, availableWidth: perPageWidth,
                             viewportHeight: viewportHeight,
-                            showActionButtons: showActionButtons, enlargeSmallText: enlargeSmallText,
+                            showActionButtons: showActionButtons, showTranslationButton: showTranslationButton, enlargeSmallText: enlargeSmallText,
                                 textEnlargementAmount: textEnlargementAmount, smallTextThreshold: smallTextThreshold, showFurigana: showFurigana, imageURL: imageSources[page.imagePath])
 
         let css = pageCss(
@@ -174,6 +175,7 @@ nonisolated enum MangaPageHtml {
         availableWidth: Int,
         viewportHeight: Int,
         showActionButtons: Bool,
+        showTranslationButton: Bool,
         enlargeSmallText: Bool,
         textEnlargementAmount: Int,
         smallTextThreshold: Int,
@@ -199,7 +201,7 @@ nonisolated enum MangaPageHtml {
             imageHeight: imageHeight,
             enlargeSmallText: enlargeSmallText
         )
-        let actionButtons = showActionButtons ? actionButtonsHtml : ""
+        let actionButtons = showActionButtons ? actionButtonsHtml(showTranslation: showTranslationButton) : ""
         let imageSrc = escapeAttribute(imageURL ?? encodeImagePath(page.imagePath))
         return """
           <div class="frame" style="width: \(frameWidthCss)px; height: \(frameHeightCss)px;" data-page-index="\(page.index)" data-image-width="\(imageWidth)" data-image-height="\(imageHeight)">
@@ -493,14 +495,15 @@ nonisolated enum MangaPageHtml {
     /// The frame-level action buttons; CSS keeps the host hidden until JS anchors it to a revealed box.
     ///  - sparkles glyph → `window.webkit.messageHandlers.hoshiMangaAi`
     ///  - copy glyph → `window.webkit.messageHandlers.hoshiMangaClipboard`
-    private static let actionButtonsHtml: String =
-        #"<div class="ocr-actions" aria-hidden="true">"# +
+    private static func actionButtonsHtml(showTranslation: Bool) -> String {
+        let translate =
         #"<button class="ocr-action-btn ocr-ai-btn" type="button" "# +
         #"aria-label="Ask about this bubble">"# +
         #"<svg viewBox="0 0 24 24" fill="currentColor">"# +
         #"<path d="M11 2.5l1.8 4.7L17.5 9l-4.7 1.8L11 15.5l-1.8-4.7L4.5 9l4.7-1.8L11 2.5z"></path>"# +
         #"<path d="M18 13l.95 2.05L21 16l-2.05.95L18 19l-.95-2.05L15 16l2.05-.95L18 13z"></path>"# +
-        #"</svg></button>"# +
+        #"</svg></button>"#
+        return #"<div class="ocr-actions" aria-hidden="true">"# + (showTranslation ? translate : "") +
         #"<button class="ocr-action-btn ocr-copy-btn" type="button" "# +
         #"aria-label="Copy bubble text">"# +
         #"<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" "# +
@@ -508,6 +511,7 @@ nonisolated enum MangaPageHtml {
         #"<rect x="9" y="9" width="11" height="11" rx="2"></rect>"# +
         #"<path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg></button>"# +
         #"</div>"#
+    }
 
     /// The single tap entry point for the manga page. It inspects the element under the tap and
     /// picks one of: AI button (ask about bubble → '__ai__'), copy button (copy text →

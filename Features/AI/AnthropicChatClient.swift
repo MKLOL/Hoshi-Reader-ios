@@ -36,7 +36,7 @@ nonisolated struct AnthropicChatClient {
     nonisolated func complete(apiKey: String, model: String, prompt: String, bubbleText: String) async throws -> String {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.isEmpty {
-            throw AnthropicError(message: "Set your Anthropic API key in Settings → Translation model.")
+            throw AnthropicError(message: "Set your Anthropic API key in About → Translation provider.")
         }
         let body = Self.buildRequestBody(model: model, maxTokens: maxTokens, prompt: prompt, bubbleText: bubbleText)
         return try await perform(apiKey: key, body: body)
@@ -45,7 +45,7 @@ nonisolated struct AnthropicChatClient {
     nonisolated func completeImage(apiKey: String, model: String, prompt: String, image: AiChatImage) async throws -> String {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.isEmpty {
-            throw AnthropicError(message: "Set your Anthropic API key in Settings → Translation model.")
+            throw AnthropicError(message: "Set your Anthropic API key in About → Translation provider.")
         }
         let body = Self.buildImageRequestBody(model: model, maxTokens: maxTokens, prompt: prompt, image: image)
         return try await perform(apiKey: key, body: body)

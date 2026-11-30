@@ -22,7 +22,7 @@ final class AiChatRequest: Identifiable {
 
     init(key: String, bookKey: String, bubbleText: String) {
         self.key = key; self.bookKey = bookKey; self.bubbleText = bubbleText
-        state = .loading(bubbleText: bubbleText, onDevice: false)
+        state = .loading(bubbleText: bubbleText)
     }
 }
 
@@ -54,7 +54,7 @@ final class AiChatRequests {
         let item = AiChatRequest(key: key, bookKey: bookKey, bubbleText: bubbleText)
         item.retry = { [weak self, weak item] in
             guard let self, let item, !item.isRunning else { return }
-            item.state = .loading(bubbleText: item.bubbleText, onDevice: false)
+            item.state = .loading(bubbleText: item.bubbleText)
             item.seen = false
             self.beginLease(item)
             self.revision &+= 1

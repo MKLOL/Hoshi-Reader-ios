@@ -288,9 +288,26 @@ final class ZoomPopupUITests: XCTestCase {
         XCTAssertFalse(field.exists)
     }
 
+    func testReaderWithoutProviderOffersOnlyCopyForBubble() throws {
+        let app = try launchZoomFixture(showCopy: false, syntheticFixture: true)
+        let bubble = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "日本語")).firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        bubble.tap()
+        let copy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy bubble text")).firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ask about this bubble")).firstMatch.exists)
+        copy.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["manga-copy-probe"].label.contains("日本語"))
+        XCTAssertFalse(app.buttons["Translation history"].exists)
+        app.buttons["manga-options-menu"].tap()
+        XCTAssertFalse(app.buttons["Chat history"].exists)
+        XCTAssertFalse(app.buttons["Screenshot translate"].exists)
+        XCTAssertTrue(app.buttons["Go to page"].exists)
+    }
+
     func testScreenshotCropClearsRevealedOCRBeforeSelecting() throws {
         continueAfterFailure = false
-        let app = try launchZoomFixture(syntheticFixture: true)
+        let app = try launchZoomFixture(aiStub: true, syntheticFixture: true)
         let box = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "日本語")).firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 5))
         box.tap()
@@ -344,7 +361,7 @@ final class ZoomPopupUITests: XCTestCase {
     func testRepeatedOCRTapKeepsTranslateButtonInPlace() throws {
         continueAfterFailure = false
         for showCopy in [false, true] {
-            let app = try launchZoomFixture(showCopy: showCopy, syntheticFixture: true, chromeFixture: true)
+            let app = try launchZoomFixture(aiStub: true, showCopy: showCopy, syntheticFixture: true, chromeFixture: true)
             for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
                 XCUIDevice.shared.orientation = orientation
                 let box = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "日本語")).firstMatch
@@ -441,6 +458,7 @@ final class ZoomPopupUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["HOSHI_UI_TESTING"] = "1"
+        app.launchEnvironment["HOSHI_UI_TESTING_AI_STUB"] = "1"
         app.launch()
         XCUIDevice.shared.orientation = .portrait
         app.buttons["Settings"].firstMatch.tap()
@@ -552,41 +570,38 @@ final class ZoomPopupUITests: XCTestCase {
         )], timeout: 10) == .completed
     }
 
-    /// Run on an empty simulator with tools/sync-test-server listening on loopback port 18795.
-    func testBookshelfCloudSyncShowsCompletionAndErrors() throws {
+    @MainActor func testBookshelfCloudSyncShowsCompletionAndErrors() throws {
         continueAfterFailure = false
+        let env = ProcessInfo.processInfo.environment
+        guard let url = env["HOSHI_KV_BASE_URL"], let fixtureToken = env["HOSHI_KV_TOKEN"] else {
+            throw XCTSkip("Run against the local sync fixture.")
+        }
         let app = XCUIApplication()
+        app.launchEnvironment["HOSHI_UI_TESTING"] = "1"
+        app.launchEnvironment["HOSHI_UI_TESTING_SYNC_URL"] = url
+        app.launchEnvironment["HOSHI_UI_TESTING_SYNC_TOKEN"] = ""
         app.launch()
         app.tabBars.buttons["Settings"].tap()
-        app.buttons["Advanced"].tap()
-        app.buttons["Sync (HTTP)"].tap()
-        let url = app.textFields["Base URL"]
-        XCTAssertTrue(url.waitForExistence(timeout: 5))
-        url.tap()
-        url.press(forDuration: 1.2)
-        let selectAll = app.menuItems["Select All"]
-        if selectAll.waitForExistence(timeout: 3) { selectAll.tap() }
-        url.typeText("http://127.0.0.1:18795")
-        XCTAssertEqual(url.value as? String, "http://127.0.0.1:18795")
-        let token = app.secureTextFields["Bearer token"]
-        token.tap()
-        token.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 80))
-        token.typeText("bookshelf-ui-test\n")
-        app.tabBars.buttons["Books"].tap()
-        let cloud = app.buttons["bookshelf-http-sync"]
-        XCTAssertTrue(cloud.waitForExistence(timeout: 5))
-        cloud.tap()
-        XCTAssertTrue(app.staticTexts["Sync complete"].waitForExistence(timeout: 60))
-        saveScreenshot(app, name: "bookshelf-sync-complete")
-        app.buttons["Done"].tap()
-        app.tabBars.buttons["Settings"].tap()
-        token.tap()
-        token.typeText("-invalid\n")
-        app.tabBars.buttons["Books"].tap()
-        cloud.tap()
-        let error = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "401")).firstMatch
-        XCTAssertTrue(error.waitForExistence(timeout: 20), app.debugDescription)
-        saveScreenshot(app, name: "bookshelf-sync-error")
+        app.buttons["About"].tap()
+        app.staticTexts["Version"].press(forDuration: 1)
+        app.buttons["Private library"].tap()
+        let field = app.secureTextFields["Library token"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("invalid-fixture-token")
+        app.buttons["Connect"].tap()
+        XCTAssertTrue(app.staticTexts["The server did not accept this token."].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Sync now"].exists)
+
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 24))
+        field.typeText(fixtureToken)
+        app.buttons["Connect"].tap()
+        XCTAssertTrue(app.buttons["Disconnect this device"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.tabBars.buttons["Podcasts"].waitForExistence(timeout: 15))
+        app.buttons["Disconnect this device"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.tabBars.buttons["Podcasts"].exists)
     }
 
     func testUltraThinActionButtonsStayVisibleAndTappable() throws {
@@ -777,7 +792,7 @@ final class ZoomPopupUITests: XCTestCase {
     }
 
     func testScreenshotCropProducesPngAfterZoomedPan() throws {
-        let app = try launchZoomFixture()
+        let app = try launchZoomFixture(aiStub: true)
 
         let webView = app.webViews.firstMatch
         XCTAssertTrue(webView.waitForExistence(timeout: 5))

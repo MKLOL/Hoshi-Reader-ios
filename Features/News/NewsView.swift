@@ -369,7 +369,7 @@ final class PretranslateSheetModel: Identifiable {
     init(article: NewsArticle) {
         self.article = article
         let engine = Self.defaultEngine()
-        config = PretranslationConfig(engine: engine, includeExplanations: !engine.isOnDevice, customInstructions: UserDefaults.standard.string(forKey: "news.pretranslationInstructions") ?? "").withEffectiveBatchSize()
+        config = PretranslationConfig(engine: engine, customInstructions: UserDefaults.standard.string(forKey: "news.pretranslationInstructions") ?? "").withEffectiveBatchSize()
     }
 
     var canStart: Bool {
@@ -419,8 +419,6 @@ final class PretranslateSheetModel: Identifiable {
         next.sentencesPerRequest = PretranslationConfig.defaultSentencesPerRequest
         transform(&next)
         next = next.withEffectiveBatchSize()
-        // On-device models are only ever asked for a translation.
-        if next.engine.isOnDevice { next.includeExplanations = false }
         config = next
         estimate = plan.map { PretranslationPlanner.estimate($0.sentences, config: next) }
         apiKeyMissingFor = Self.apiKeyMissing(for: next.engine)
@@ -432,10 +430,6 @@ final class PretranslateSheetModel: Identifiable {
     }
 
     private static func defaultEngine() -> PretranslationEngine {
-        let offline = OfflineTranslationSettingsStore.shared
-        if offline.useOnDeviceTranslation, ModelDownloadManager.shared.isDownloaded(offline.selectedModel) {
-            return .onDevice(modelId: offline.selectedModel.id)
-        }
         return .cloud(modelId: AiChatSettingsStore.shared.model)
     }
 
@@ -448,18 +442,13 @@ final class PretranslateSheetModel: Identifiable {
         choices += ChatModelCatalog.models.map { option in
             Choice(engine: .cloud(modelId: option.id), label: option.displayName, detail: [option.provider.displayName, option.note].compactMap { $0 }.joined(separator: " · "))
         }
-        // The offline manager always runs the model selected in settings, so only that one is offered.
-        let offline = OfflineTranslationSettingsStore.shared.selectedModel
-        if ModelDownloadManager.shared.isDownloaded(offline) {
-            choices.append(Choice(engine: .onDevice(modelId: offline.id), label: "On device: \(offline.displayName)", detail: nil))
-        }
         return choices
     }
 
     private static func apiKeyMissing(for engine: PretranslationEngine) -> String? {
-        guard case .cloud(let modelId) = engine else { return nil }
+        let modelId = engine.label
         let provider = ChatModelCatalog.provider(forModelId: modelId)
-        return AiChatSettingsStore.shared.apiKey(for: provider).isEmpty ? provider.displayName : nil
+        return AiChatSettingsStore.shared.permitsRequests(to: provider) ? nil : provider.displayName
     }
 }
 
@@ -489,21 +478,17 @@ private struct PretranslateSheet: View {
                         }
                     }
                     .pickerStyle(.navigationLink)
-                    if !model.config.engine.isOnDevice {
-                        TextField("Your translation instructions (optional)", text: Binding(get: { model.config.customInstructions }, set: { model.setInstructions($0) }), axis: .vertical)
-                            .lineLimit(3...8)
-                        Text("Leave blank for the default. The reply format is added automatically.").font(.caption).foregroundStyle(.secondary)
-                        Toggle("Include vocabulary and grammar notes", isOn: Binding(get: { model.config.includeExplanations }, set: { model.setIncludeExplanations($0) }))
-                    }
+                    TextField("Your translation instructions (optional)", text: Binding(get: { model.config.customInstructions }, set: { model.setInstructions($0) }), axis: .vertical)
+                        .lineLimit(3...8)
+                    Text("Leave blank for the default. The reply format is added automatically.").font(.caption).foregroundStyle(.secondary)
+                    Toggle("Include vocabulary and grammar notes", isOn: Binding(get: { model.config.includeExplanations }, set: { model.setIncludeExplanations($0) }))
                 }
                 if let estimate = model.estimate {
                     Section("Estimate") {
                         Text("\(estimate.sentenceCount) sentences · \(estimate.characterCount) characters")
                         Text("About \(estimate.inputTokens.formatted()) input and \(estimate.outputTokens.formatted()) output tokens")
                             .font(.footnote).foregroundStyle(.secondary)
-                        if model.config.engine.isOnDevice {
-                            Text("Runs on this device at no cost. This can take a while.")
-                        } else if let cost = estimate.costUsd {
+                        if let cost = estimate.costUsd {
                             Text("Estimated cost \(ModelPricing.formatUsd(cost))").font(.title3.weight(.semibold))
                             Text("Estimates use approximate list prices (as of \(ModelPricing.pricesAsOf)) and character-based token counts; the provider’s bill is authoritative.")
                                 .font(.footnote).foregroundStyle(.secondary)
@@ -513,7 +498,7 @@ private struct PretranslateSheet: View {
                     }
                 }
                 if let provider = model.apiKeyMissingFor {
-                    Text("Add a \(provider) API key in Settings › AI before starting.").foregroundStyle(.red).font(.footnote)
+                    Text("Enable \(provider) in Translation provider before starting.").foregroundStyle(.red).font(.footnote)
                 }
                 if !model.syncConfigured {
                     Text("Sync is not configured, so the translations stay on this device.").font(.footnote).foregroundStyle(.secondary)

@@ -48,7 +48,7 @@ nonisolated struct OpenAiChatClient {
     nonisolated func complete(apiKey: String, model: String, prompt: String, bubbleText: String) async throws -> String {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.isEmpty {
-            throw OpenAiError(message: "Set your API key in Settings → Translation model.")
+            throw OpenAiError(message: "Set your API key in About → Translation provider.")
         }
         let body = Self.buildRequestBody(model: model, prompt: prompt, bubbleText: bubbleText)
         return try await perform(apiKey: key, body: body)
@@ -61,7 +61,7 @@ nonisolated struct OpenAiChatClient {
     nonisolated func completeImage(apiKey: String, model: String, prompt: String, image: AiChatImage) async throws -> String {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.isEmpty {
-            throw OpenAiError(message: "Set your API key in Settings → Translation model.")
+            throw OpenAiError(message: "Set your API key in About → Translation provider.")
         }
         let body = Self.buildImageRequestBody(model: model, prompt: prompt, image: image)
         return try await perform(apiKey: key, body: body)

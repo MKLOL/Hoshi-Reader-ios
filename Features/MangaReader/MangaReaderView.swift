@@ -234,7 +234,7 @@ struct MangaReaderView: View {
             MangaStatisticsView(model: model, userConfig: userConfig)
         }
         .overlay {
-            if aiController.isPresented {
+            if AiChatSettingsStore.shared.showsReaderTranslationControls && aiController.isPresented {
                 MangaAiPopupView(
                     controller: aiController,
                     book: metadata,
@@ -424,6 +424,7 @@ struct MangaReaderView: View {
                     }
                 },
                 onAskAi: { text, blockId in
+                    guard AiChatSettingsStore.shared.showsReaderTranslationControls else { return }
                     model.closePopups()
                     model.usage?.record(.translated, text: text, page: model.pageIndex + 1)
                     if let onAskAi {
@@ -505,6 +506,10 @@ struct MangaReaderView: View {
         }
         .onChange(of: userConfig.mangaShowFurigana) { _, _ in
             model.closePopups()
+            model.renderCurrentPage(controller: controller, screenSize: geometry.size, userConfig: userConfig)
+        }
+        .onChange(of: AiChatSettingsStore.shared.showsReaderTranslationControls) { _, available in
+            if !available { aiController.dismiss(); screenshotCropMode = false }
             model.renderCurrentPage(controller: controller, screenSize: geometry.size, userConfig: userConfig)
         }
         .onChange(of: userConfig.mangaShowCopyButton) { _, _ in
@@ -702,14 +707,16 @@ struct MangaReaderView: View {
             // Menu + (when a ChatGPT key is configured) a dedicated screenshot-translate button
             // stacked directly beneath it — matching the Android layout.
             VStack(spacing: 8) {
-                TranslationHistoryButton(book: metadata) {
-                    dismissPageLookup()
-                    aiController.browseHistory()
+                if AiChatSettingsStore.shared.showsReaderTranslationControls {
+                    TranslationHistoryButton(book: metadata) {
+                        dismissPageLookup()
+                        aiController.browseHistory()
+                    }
+                    .font(.title3)
+                    .foregroundStyle(.white)
+                    .padding(12)
+                    .background(Circle().fill(.black.opacity(0.28)))
                 }
-                .font(.title3)
-                .foregroundStyle(.white)
-                .padding(12)
-                .background(Circle().fill(.black.opacity(0.28)))
                 // A real Menu anchors the dropdown to this button. The old `.confirmationDialog`
                 // presented detached (mid-screen / bottom), which is what looked wrong.
                 Menu {
@@ -724,13 +731,15 @@ struct MangaReaderView: View {
                         goToPageText = "\(model.pageIndex + 1)"
                         showGoToPageDialog = true
                     } label: { Label("Go to page", systemImage: "arrow.right.to.line") }
-                    Button {
-                        startScreenshotCrop()
-                    } label: { Label("Screenshot translate", systemImage: "camera.viewfinder") }
-                    Button {
-                        dismissPageLookup()
-                        aiController.browseHistory()
-                    } label: { Label("Chat history", systemImage: "clock.arrow.circlepath") }
+                    if AiChatSettingsStore.shared.showsReaderTranslationControls {
+                        Button {
+                            startScreenshotCrop()
+                        } label: { Label("Screenshot translate", systemImage: "camera.viewfinder") }
+                        Button {
+                            dismissPageLookup()
+                            aiController.browseHistory()
+                        } label: { Label("Chat history", systemImage: "clock.arrow.circlepath") }
+                    }
                     Button {
                         dismissPageLookup()
                         showStatisticsSheet = true
@@ -759,7 +768,7 @@ struct MangaReaderView: View {
 
                 // Quick screenshot-translate, only when a ChatGPT key is set (the crop feeds the
                 // cloud translate path). Mirrors the menu's "Screenshot translate" item.
-                if AiChatSettingsStore.shared.isConfigured {
+                if AiChatSettingsStore.shared.showsReaderTranslationControls {
                     CircleButton(systemName: "camera.viewfinder")
                         .background(Circle().fill(.black.opacity(0.28)).padding(6))
                         .contentShape(Circle())

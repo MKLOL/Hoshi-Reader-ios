@@ -315,16 +315,18 @@ final class MangaReaderViewModel {
     }
 
     private func renderConfig(screenSize: CGSize, userConfig: UserConfig) -> MangaPageRenderConfig {
-        MangaPageRenderConfig(
+        let canTranslate = AiChatSettingsStore.shared.showsReaderTranslationControls
+        return MangaPageRenderConfig(
             backgroundCssColor: "#000000",
             scanNonJapaneseText: userConfig.mangaScanNonJapaneseText,
             viewportCssWidth: Int(screenSize.width.rounded()),
             viewportCssHeight: Int(screenSize.height.rounded()),
             singleTapLookup: userConfig.mangaSingleTapLookup,
             useNotoSansJpFont: userConfig.mangaUseNotoSansJpFont,
-            showActionButtons: userConfig.mangaShowActionButtons,
+            showActionButtons: !canTranslate || userConfig.mangaShowActionButtons,
             selectionScript: Self.selectionScript,
-            showCopyButton: userConfig.mangaShowCopyButton,
+            showCopyButton: !canTranslate || userConfig.mangaShowCopyButton,
+            showTranslationButton: canTranslate,
             enlargeSmallText: userConfig.mangaEnlargeSmallText,
             textEnlargementAmount: userConfig.mangaTextEnlargement.amount,
             smallTextThreshold: userConfig.mangaTextEnlargement.threshold,

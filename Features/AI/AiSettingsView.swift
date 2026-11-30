@@ -18,6 +18,7 @@ struct AiSettingsView: View {
     @State private var store = AiChatSettingsStore.shared
 
     @State private var apiKey = ""
+    @State private var saveFailed = false
     /// The picker selection — a known model id, or `customTag` when entering a custom id.
     @State private var selectedModelId = ""
     @State private var customModel = ""
@@ -71,12 +72,28 @@ struct AiSettingsView: View {
                 SecureField(keyPlaceholder, text: $apiKey)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .onChange(of: apiKey) { _, newValue in store.setApiKey(newValue, for: provider) }
+                Button("Enable \(provider.displayName) translations") {
+                    if store.setApiKey(apiKey, for: provider) {
+                        store.setSharingAllowed(true, for: provider)
+                        saveFailed = false
+                    } else { saveFailed = true }
+                }
+                .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                          || (store.permitsRequests(to: provider) && apiKey == store.apiKey(for: provider)))
+                if let portal = URL(string: provider.keysURL) {
+                    Link("Get a key from \(provider.displayName)", destination: portal)
+                }
+                if !store.apiKey(for: provider).isEmpty {
+                    Button("Remove key", role: .destructive) {
+                        if store.setApiKey("", for: provider) { apiKey = ""; saveFailed = false }
+                        else { saveFailed = true }
+                    }
+                }
+                if saveFailed { Text("Could not update the key on this device. Try again.").foregroundStyle(.red) }
             } header: {
                 Text("\(provider.displayName) API key")
             } footer: {
-                Text("Stored only on this device (Keychain) and never synced. Each provider keeps "
-                    + "its own key. Get a key at \(provider.keysURL)")
+                Text("Enabling translations allows Sui Manga to send the text or panel image you select and your prompt to \(provider.displayName) when you request a translation. The provider may charge your account. Your key stays in this device’s Keychain. Remove it to turn off sharing.")
             }
 
             Section {
@@ -122,7 +139,7 @@ struct AiSettingsView: View {
                 }
             }
         }
-        .navigationTitle("Translation model")
+        .navigationTitle("Translation provider")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { load() }
         .onChange(of: selectedModelId) { _, _ in
@@ -159,6 +176,7 @@ struct AiSettingsView: View {
     /// Reloads the key field to the currently-selected provider's stored key.
     private func reloadKey() {
         apiKey = store.apiKey(for: provider)
+        saveFailed = false
     }
 
     /// Persists the chosen model (skips an empty custom id so mid-typing doesn't wipe it).

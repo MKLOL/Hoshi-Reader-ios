@@ -87,7 +87,7 @@ class ReaderLoaderViewModel {
             syncStats: userConfig.enableSync && userConfig.statisticsEnableSync,
             statsSyncMode: userConfig.statisticsSyncMode,
             syncAudioBook: userConfig.enableSasayaki && userConfig.sasayakiEnableSync,
-            showSentenceTranslations: userConfig.readerShowSentenceTranslations,
+            showSentenceTranslations: userConfig.readerShowSentenceTranslations && AiChatSettingsStore.shared.canTranslate,
             statisticsAutostartMode: userConfig.statisticsAutostartMode, usageLog: usageLog)
         self.document = doc
     }
