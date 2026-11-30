@@ -24,7 +24,10 @@ struct UsageTodaySection: View {
         var tiles = [("Words looked up", usage.lookups), ("Pages turned", usage.pages), ("Reading sessions", usage.sessions)]
         // Manga counters only matter once manga were read today.
         if usage.revealed + usage.translated + usage.screenshots > 0 {
-            tiles += [("Bubbles revealed", usage.revealed), ("Bubble translations", usage.translated), ("Screenshot translations", usage.screenshots)]
+            tiles.append(("Bubbles revealed", usage.revealed))
+            if AiChatSettingsStore.shared.canTranslate {
+                tiles += [("Bubble translations", usage.translated), ("Screenshot translations", usage.screenshots)]
+            }
         }
         return tiles
     }
@@ -282,12 +285,14 @@ struct StatisticsTrendsSections: View {
             let lookups = series(usage.values(\.mangaLookups), denominator: revealed, local: true)
             ReadingTrendChart(title: "Words looked up per bubble", subtitle: perBubble, points: lookups, rated: rated(lookups, by: revealed),
                               empty: "No bubbles revealed in the last \(days) days.", format: rate, tick: rate)
-            ReadingTrendChart(title: "Translations pressed", subtitle: since,
-                              points: series(usage.values(\.translated).merging(usage.values(\.screenshots), uniquingKeysWith: +), local: true),
-                              empty: "No translations in the last \(days) days.")
-            let translations = series(usage.values(\.translated), denominator: revealed, local: true)
-            ReadingTrendChart(title: "Translations pressed per bubble", subtitle: perBubble, points: translations, rated: rated(translations, by: revealed),
-                              empty: "No bubbles revealed in the last \(days) days.", format: rate, tick: rate)
+            if AiChatSettingsStore.shared.canTranslate {
+                ReadingTrendChart(title: "Translations pressed", subtitle: since,
+                                  points: series(usage.values(\.translated).merging(usage.values(\.screenshots), uniquingKeysWith: +), local: true),
+                                  empty: "No translations in the last \(days) days.")
+                let translations = series(usage.values(\.translated), denominator: revealed, local: true)
+                ReadingTrendChart(title: "Translations pressed per bubble", subtitle: perBubble, points: translations, rated: rated(translations, by: revealed),
+                                  empty: "No bubbles revealed in the last \(days) days.", format: rate, tick: rate)
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ import Combine
 
 struct StatisticsOverviewView: View {
     @Environment(UserConfig.self) private var userConfig
+    @State private var cloud = ICloudReadingStatistics.shared
     @State private var model = StatisticsOverview()
     @State private var usage = UsageStatisticsModel()
     @State private var selectedTab = 0
@@ -87,6 +88,16 @@ struct StatisticsOverviewView: View {
                     }
                 }
             }
+        }
+        Section {
+            Toggle("Sync reading statistics with iCloud", isOn: Binding(get: { cloud.enabled }, set: cloud.setEnabled))
+            if cloud.enabled {
+                Button("Sync now") { cloud.synchronize() }.disabled(cloud.working)
+            }
+            if cloud.working { ProgressView("Syncing reading statistics…") }
+            else if !cloud.message.isEmpty { Text(cloud.message).font(.footnote).foregroundStyle(.secondary) }
+        } footer: {
+            Text("Your private iCloud account stores reading times, page and character counts, and book identifiers that match your history across devices. Import a book on this device to see its title.")
         }
         if config.enableSync {
             Section("ッツ Sync") {

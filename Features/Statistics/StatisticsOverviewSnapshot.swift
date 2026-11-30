@@ -79,6 +79,7 @@ nonisolated struct StatisticsOverviewSnapshot: Sendable {
     }
 
     nonisolated struct CachedBook: Sendable {
+        fileprivate let cloud: [ICloudStatisticsDay]
         fileprivate let root: URL
         fileprivate let readingStamp: HttpStatisticsPreparedBook.Stamp?
         fileprivate let textStamp: HttpStatisticsPreparedBook.Stamp?
@@ -113,7 +114,8 @@ nonisolated struct StatisticsOverviewSnapshot: Sendable {
 
     @concurrent static func read(directory: URL, resetHour: Int, calendar: Calendar,
                                 historyCalendar: Calendar = StatisticsZone.historyCalendar,
-                                reusing previous: Self? = nil, now: Date = .now) async -> Self {
+                                reusing previous: Self? = nil, now: Date = .now,
+                                cloudBooks: [String: [ICloudStatisticsDay]] = [:]) async -> Self {
         let disk = await HttpStatisticsDisk.read(booksDirectory: directory, stateFile: HttpReadingStatisticsSync.stateFile)
         let decoder = JSONDecoder(), manager = FileManager.default
         func load<T: Decodable>(_ type: T.Type, root: URL, name: String) -> T? {
@@ -127,7 +129,22 @@ nonisolated struct StatisticsOverviewSnapshot: Sendable {
         var snapshot = reused ?? Self(books: [])
         var nextBooks: [String: CachedBook] = [:]
         var dirty: Set<Date> = []
-        for item in disk.roots {
+        var items = disk.roots
+        var cloudForLocal: [String: [ICloudStatisticsDay]] = [:]
+        if !cloudBooks.isEmpty {
+            var remoteOnly = cloudBooks
+            for item in items {
+                cloudForLocal[item.syncId] = remoteOnly.removeValue(forKey: ICloudStatisticsDay.bookKey(item.syncId))
+            }
+            for (id, days) in remoteOnly {
+                let key = "icloud:" + id
+                cloudForLocal[key] = days
+                // A statistics-only entry is visible before this device imports the matching book.
+                items.append(StatisticsRoot(syncId: key, root: directory.appendingPathComponent(".icloud-statistics/" + id),
+                    title: "iCloud book · " + String(id.prefix(6)), contentType: days.contains(where: \.manga) ? .mokuro : .epub, book: nil))
+            }
+        }
+        for item in items {
             guard !Task.isCancelled else { return snapshot }
             var book = StatisticsHistory.metadata(for: item)
             let isManga = item.book == nil ? item.contentType == .mokuro : ContentType.detect(bookDir: item.root) == .mokuro
@@ -143,8 +160,10 @@ nonisolated struct StatisticsOverviewSnapshot: Sendable {
             let prior = snapshot.cachedBooks[item.syncId]
             let readingStamp = HttpStatisticsPreparedBook.Stamp.read(item.root.appendingPathComponent(FileNames.statistics))
             let textStamp = isManga ? HttpStatisticsPreparedBook.Stamp.read(item.root.appendingPathComponent(FileNames.mangaStatistics)) : nil
+            let cloud = cloudForLocal[item.syncId] ?? []
             let sameRoot = prior?.root == item.root && prior?.summary.isManga == isManga
-            if var unchanged = prior, sameRoot, unchanged.readingStamp == readingStamp, unchanged.textStamp == textStamp {
+            let sameInputs = sameRoot && prior?.cloud == cloud
+            if var unchanged = prior, sameInputs, unchanged.readingStamp == readingStamp, unchanged.textStamp == textStamp {
                 unchanged.summary.book = book
                 unchanged.summary.finished = finished
                 nextBooks[item.syncId] = unchanged
@@ -153,12 +172,12 @@ nonisolated struct StatisticsOverviewSnapshot: Sendable {
 
             // Sidecars are cumulative JSON. A changed file is decoded once; compare its source dates
             // with the cached inputs before doing calendar allocation or calculating device totals.
-            let reading = sameRoot && prior?.readingStamp == readingStamp ? prior!.summary.reading
-                : Statistics.merged(load([Statistics].self, root: item.root, name: FileNames.statistics) ?? [])
+            let reading = sameInputs && prior?.readingStamp == readingStamp ? prior!.summary.reading
+                : Statistics.merged((load([Statistics].self, root: item.root, name: FileNames.statistics) ?? []) + cloud.flatMap(\.reading))
             let text: [MangaTextStatistic]
             if !isManga { text = [] }
-            else if sameRoot && prior?.textStamp == textStamp { text = prior!.summary.mangaText }
-            else { text = MangaTextStatistic.merged(load([MangaTextStatistic].self, root: item.root, name: FileNames.mangaStatistics) ?? []) }
+            else if sameInputs && prior?.textStamp == textStamp { text = prior!.summary.mangaText }
+            else { text = MangaTextStatistic.merged((load([MangaTextStatistic].self, root: item.root, name: FileNames.mangaStatistics) ?? []) + cloud.flatMap(\.text)) }
             let byDate = Dictionary(grouping: reading, by: \.dateKey)
             let textByDate = Dictionary(grouping: text, by: \.dateKey)
             let priorDates = prior?.sourceDates ?? [:]
@@ -184,7 +203,7 @@ nonisolated struct StatisticsOverviewSnapshot: Sendable {
             for index in devices.indices { devices[index].books = 1 }
             let summary = BookReadingSummary(book: book, reading: reading, mangaText: text, finished: finished,
                 resetHour: resetHour, calendar: calendar, historyCalendar: historyCalendar, days: bookAggregate.days, devices: devices)
-            nextBooks[item.syncId] = CachedBook(root: item.root, readingStamp: readingStamp, textStamp: textStamp,
+            nextBooks[item.syncId] = CachedBook(cloud: cloud, root: item.root, readingStamp: readingStamp, textStamp: textStamp,
                 aggregate: bookAggregate, sourceDates: nextDates, summary: summary)
 
             // Only replace this book's contributions where its reduced reading days changed.

@@ -392,7 +392,7 @@ nonisolated enum StatisticsMath {
         Self.nextSharedRead += 1
         let read = Self.nextSharedRead
         let previous = Self.sharedSnapshot ?? snapshot
-        let result = await StatisticsOverviewSnapshot.read(directory: directory, resetHour: resetHour, calendar: calendar, reusing: previous)
+        let result = await StatisticsOverviewSnapshot.read(directory: directory, resetHour: resetHour, calendar: calendar, reusing: previous, cloudBooks: ICloudReadingStatistics.shared.books)
         if !Task.isCancelled && read > Self.latestSharedRead {
             Self.latestSharedRead = read
             Self.sharedSnapshot = result

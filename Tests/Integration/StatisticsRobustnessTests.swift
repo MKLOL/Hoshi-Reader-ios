@@ -258,3 +258,94 @@ private actor RobustnessKV: HttpSyncKvTransport {
     func list(prefix: String?, since: String?, cursor: String?, limit: Int?) async throws -> HttpSyncKvList { HttpSyncKvList(keys: Array(listing().values)) }
     func delete(key: String) async throws { requests += 1; bodies[key] = nil }
 }
+
+extension StatisticsRobustnessTests {
+    func testPrivateCloudMergeKeepsEachDeviceOnceAndRedactsItsLabels() throws {
+        let id = ICloudStatisticsDay.bookKey("private-title")
+        func record(_ time: Int, device: String) throws -> ICloudStatisticsDay {
+            var source = row(time, device: device)
+            source.deviceName = "Private device name"
+            return try XCTUnwrap(ICloudStatisticsDay.days(book: id, manga: true, reading: [source],
+                text: [MangaTextStatistic(dateKey: source.dateKey, charactersRead: time * 2, lastModified: time, deviceId: device, deviceName: source.deviceName)]).first)
+        }
+        let old = try record(10, device: "one"), changed = try record(30, device: "one"), other = try record(20, device: "two")
+        let merged = old.merging(other).merging(changed)
+        XCTAssertEqual(merged, other.merging(changed).merging(old))
+        XCTAssertEqual(merged, merged.merging(merged))
+        XCTAssertEqual(merged.reading.map(\.readingTime).reduce(0, +), 50)
+        XCTAssertEqual(merged.text.map(\.charactersRead).reduce(0, +), 100)
+        let payload = try JSONEncoder().encode(merged)
+        let string = String(decoding: payload, as: UTF8.self)
+        for label in ["private-title", "Private device name", "Fixture"] { XCTAssertFalse(string.contains(label)) }
+        XCTAssertEqual(try ICloudStatisticsDay.decode(payload, key: merged.key), merged)
+        XCTAssertThrowsError(try ICloudStatisticsDay.decode(payload, key: "different"))
+    }
+
+    @MainActor func testPrivateCloudProjectionResolvesBookAndClearsOnSignOut() async throws {
+        let (directory, defaults, suite) = try fixture()
+        defer { try? FileManager.default.removeItem(at: directory); defaults.removePersistentDomain(forName: suite) }
+        let folder = try install(row(30), in: directory)
+        let item = try XCTUnwrap(StatisticsHistory.roots(directory: directory).first)
+        let id = ICloudStatisticsDay.bookKey(item.syncId)
+        let days = ICloudStatisticsDay.days(book: id, manga: false, reading: [row(30), row(20, device: "second")], text: [])
+        let calendar = StatisticsZone.calendar
+        let combined = await StatisticsOverviewSnapshot.read(directory: directory, resetHour: 0, calendar: calendar, cloudBooks: [id: days])
+        XCTAssertEqual(combined.books.count, 1)
+        XCTAssertEqual(combined.books.first?.seconds, 50)
+        XCTAssertEqual(try ReadingStatisticsStore.strictReading(root: folder).map(\.readingTime), [30])
+        let local = await StatisticsOverviewSnapshot.read(directory: directory, resetHour: 0, calendar: calendar, reusing: combined)
+        XCTAssertEqual(local.books.first?.seconds, 30)
+        let noBooks = directory.appendingPathComponent("empty")
+        try FileManager.default.createDirectory(at: noBooks, withIntermediateDirectories: true)
+        let remote = await StatisticsOverviewSnapshot.read(directory: noBooks, resetHour: 0, calendar: calendar, cloudBooks: [id: days])
+        XCTAssertEqual(remote.books.first?.seconds, 50)
+        XCTAssertNil(remote.books.first?.book.folder)
+    }
+}
+
+private actor PrivateStatisticsTestCloud: ICloudStatisticsTransport {
+    let firstAccount = UUID().uuidString
+    var currentAccount: String?
+    var remote = ICloudStatisticsCache()
+    var uploadCount = 0
+
+    func account() async throws -> String {
+        if let currentAccount { return currentAccount }
+        throw ICloudStatisticsError.unavailable
+    }
+    func connect(_ account: String) { currentAccount = account }
+    func prepareZone() async throws {}
+    func pull(_ old: ICloudStatisticsCache) async throws -> ICloudStatisticsCache { remote }
+    func push(_ local: [ICloudStatisticsDay], cached: ICloudStatisticsCache, account expectedAccount: String) async throws -> Bool {
+        uploadCount += 1
+        for day in local { remote.days[day.key] = remote.days[day.key]?.merging(day) ?? day }
+        return true
+    }
+}
+
+extension StatisticsRobustnessTests {
+    @MainActor func testPrivateCloudRequiresOptInAndClearsProjectionWhenAccountChanges() async throws {
+        let (root, defaults, suite) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root); defaults.removePersistentDomain(forName: suite) }
+        let cloud = PrivateStatisticsTestCloud()
+        _ = try install(row(17), in: root)
+        let sync = ICloudReadingStatistics(defaults: defaults, makeCloud: { cloud }, library: { root })
+        sync.onForeground()
+        XCTAssertNil(sync.synchronize())
+        sync.setEnabled(true)
+        await sync.synchronize()?.value
+        XCTAssertFalse(sync.enabled, "Opting in while signed out cannot silently authorize a future account")
+        await cloud.connect(cloud.firstAccount)
+        sync.setEnabled(true)
+        await sync.synchronize()?.value
+        XCTAssertTrue(sync.enabled)
+        XCTAssertEqual(sync.books.values.flatMap { $0 }.flatMap(\.reading).map(\.readingTime), [17])
+        let firstUploads = await cloud.uploadCount
+        await cloud.connect(UUID().uuidString)
+        await sync.synchronize()?.value
+        XCTAssertFalse(sync.enabled)
+        XCTAssertTrue(sync.books.isEmpty)
+        let finalUploads = await cloud.uploadCount
+        XCTAssertEqual(finalUploads, firstUploads)
+    }
+}
