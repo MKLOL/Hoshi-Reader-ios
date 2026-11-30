@@ -30,7 +30,7 @@ nonisolated enum MokuroImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noMokuroFile:
-            return "This manga needs a .mokuro text file. Choose a folder, ZIP or CBZ containing the .mokuro file and its page images."
+            return "This manga needs a .mokuro text file. Run Mokuro on the page images on a computer, then import the images and the .mokuro file together as a folder, ZIP or CBZ."
         case .noPages:
             return "The mokuro file contains no pages."
         case .missingImage(let path):
