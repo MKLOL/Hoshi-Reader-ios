@@ -551,7 +551,7 @@ private struct TranslationPanel: View {
                     Group {
                         if let markdown {
                             // Textual owns Markdown, exactly as the tutor reply card does.
-                            StructuredText(markdown: markdown)
+                            StructuredText(markdown, parser: TranslationMarkdownParser())
                                 .textual.structuredTextStyle(
                                     HoshiMarkdownStyle(useUniformTextSize: settings.useUniformMarkdownTextSize)
                                 )

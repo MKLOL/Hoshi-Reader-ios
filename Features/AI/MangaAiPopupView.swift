@@ -316,7 +316,7 @@ struct MangaAiPopupView: View {
     @ViewBuilder
     private func responseText(_ response: String) -> some View {
         let visible = AiThinkingTextSanitizer.strip(response)
-        StructuredText(markdown: visible)
+        StructuredText(visible, parser: TranslationMarkdownParser())
             .modifier(CardFont(style: .body))
             .textual.structuredTextStyle(
                 HoshiMarkdownStyle(useUniformTextSize: settings.useUniformMarkdownTextSize)
@@ -445,6 +445,17 @@ private nonisolated func decodeDownsampledScreenshot(base64: String, maxPixelSiz
         return nil
     }
     return UIImage(cgImage: cgImage)
+}
+
+/// Translations can contain Markdown from a provider or imported book. Preserve its formatting
+/// and captions, without opening links or fetching embedded remote images when a page is read.
+struct TranslationMarkdownParser: MarkupParser {
+    func attributedString(for input: String) throws -> AttributedString {
+        var content = try AttributedStringMarkdownParser.markdown().attributedString(for: input)
+        content.link = nil
+        content.imageURL = nil
+        return content
+    }
 }
 
 /// Textual library theme for AI replies on the opaque card: primary text in every node so it

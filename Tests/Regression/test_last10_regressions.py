@@ -352,7 +352,7 @@ precondition(mixed.contains { $0.text == "doesn't" && $0.kind == .word })
 
         self.assertIn("import Textual", popup)
         self.assertIn("let visible = AiThinkingTextSanitizer.strip(response)", popup)
-        self.assertIn("StructuredText(markdown: visible)", popup)
+        self.assertIn("StructuredText(visible, parser: TranslationMarkdownParser())", popup)
         self.assertIn("HoshiMarkdownStyle(useUniformTextSize:", popup)
         self.assertIn("struct HoshiMarkdownStyle: StructuredText.Style", popup)
         # The reply sits on an opaque system-background card and uses primary-coloured text in

@@ -80,9 +80,6 @@ struct AiSettingsView: View {
                 }
                 .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                           || (store.permitsRequests(to: provider) && apiKey == store.apiKey(for: provider)))
-                if let portal = URL(string: provider.keysURL) {
-                    Link("Get a key from \(provider.displayName)", destination: portal)
-                }
                 if !store.apiKey(for: provider).isEmpty {
                     Button("Remove key", role: .destructive) {
                         if store.setApiKey("", for: provider) { apiKey = ""; saveFailed = false }

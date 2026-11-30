@@ -40,20 +40,17 @@ nonisolated struct ChatProvider: Identifiable, Hashable {
     let wireFormat: ChatWireFormat
     /// Keychain account under which this provider's API key is stored (per-device, never synced).
     let keychainKey: String
-    /// Where the user creates a key — shown in the settings footer.
-    let keysURL: String
 
     // Explicit nonisolated init: in the project's default-MainActor isolation mode the synthesized
     // memberwise initializer would be main-actor-isolated, which can't be called from the
     // nonisolated `static let` catalog below.
     nonisolated init(id: String, displayName: String, baseURL: String, wireFormat: ChatWireFormat,
-                     keychainKey: String, keysURL: String) {
+                     keychainKey: String) {
         self.id = id
         self.displayName = displayName
         self.baseURL = baseURL
         self.wireFormat = wireFormat
         self.keychainKey = keychainKey
-        self.keysURL = keysURL
     }
 
     static func == (lhs: ChatProvider, rhs: ChatProvider) -> Bool { lhs.id == rhs.id }
@@ -88,8 +85,7 @@ nonisolated enum ChatModelCatalog {
         // Literal must match `SecretKeys.openAIApiKey` — reusing the long-standing Keychain slot so
         // existing users keep their key. (Inlined rather than referenced because `SecretKeys` is
         // main-actor-isolated and this catalog is nonisolated.)
-        keychainKey: "moe.antimony.hoshi.openai_api_key",
-        keysURL: "https://platform.openai.com/api-keys"
+        keychainKey: "moe.antimony.hoshi.openai_api_key"
     )
 
     static let anthropic = ChatProvider(
@@ -97,8 +93,7 @@ nonisolated enum ChatModelCatalog {
         displayName: "Anthropic (Claude)",
         baseURL: "https://api.anthropic.com",
         wireFormat: .anthropic,
-        keychainKey: "moe.antimony.hoshi.apikey.anthropic",
-        keysURL: "https://console.anthropic.com/settings/keys"
+        keychainKey: "moe.antimony.hoshi.apikey.anthropic"
     )
 
     static let deepSeek = ChatProvider(
@@ -106,8 +101,7 @@ nonisolated enum ChatModelCatalog {
         displayName: "DeepSeek",
         baseURL: "https://api.deepseek.com/v1",
         wireFormat: .openAICompatible,
-        keychainKey: "moe.antimony.hoshi.apikey.deepseek",
-        keysURL: "https://platform.deepseek.com/api_keys"
+        keychainKey: "moe.antimony.hoshi.apikey.deepseek"
     )
 
     static let qwen = ChatProvider(
@@ -115,8 +109,7 @@ nonisolated enum ChatModelCatalog {
         displayName: "Qwen (Alibaba)",
         baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
         wireFormat: .openAICompatible,
-        keychainKey: "moe.antimony.hoshi.apikey.qwen",
-        keysURL: "https://bailian.console.alibabacloud.com/"
+        keychainKey: "moe.antimony.hoshi.apikey.qwen"
     )
 
     static let moonshot = ChatProvider(
@@ -124,8 +117,7 @@ nonisolated enum ChatModelCatalog {
         displayName: "Moonshot (Kimi)",
         baseURL: "https://api.moonshot.ai/v1",
         wireFormat: .openAICompatible,
-        keychainKey: "moe.antimony.hoshi.apikey.moonshot",
-        keysURL: "https://platform.moonshot.ai/console/api-keys"
+        keychainKey: "moe.antimony.hoshi.apikey.moonshot"
     )
 
     // Google Gemini uses its native API, never the OpenAI-compatible transport.
@@ -134,8 +126,7 @@ nonisolated enum ChatModelCatalog {
         displayName: "Google (Gemini)",
         baseURL: "https://generativelanguage.googleapis.com/v1beta",
         wireFormat: .gemini,
-        keychainKey: "moe.antimony.hoshi.apikey.google",
-        keysURL: "https://aistudio.google.com/apikey"
+        keychainKey: "moe.antimony.hoshi.apikey.google"
     )
 
     static let providers: [ChatProvider] = [openAI, anthropic, google, deepSeek, qwen, moonshot]

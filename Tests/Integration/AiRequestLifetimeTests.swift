@@ -63,7 +63,7 @@ nonisolated final class AiRequestLifetimeTests: XCTestCase {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let provider = ChatProvider(id: suite, displayName: "Fixture", baseURL: "", wireFormat: .openAICompatible,
-                                    keychainKey: suite, keysURL: "")
+                                    keychainKey: suite)
         let settings = AiChatSettingsStore(defaults: defaults)
         defer { settings.setApiKey("", for: provider); defaults.removePersistentDomain(forName: suite) }
         XCTAssertTrue(settings.setApiKey("test-key", for: provider))
@@ -74,6 +74,14 @@ nonisolated final class AiRequestLifetimeTests: XCTestCase {
         XCTAssertTrue(settings.setApiKey("", for: provider))
         XCTAssertTrue(settings.setApiKey("replacement", for: provider))
         XCTAssertFalse(settings.permitsRequests(to: provider))
+    }
+
+    @MainActor func testTranslationMarkdownKeepsTextWithoutLinkOrRemoteImageActions() throws {
+        let parsed = try TranslationMarkdownParser().attributedString(for:
+            "**Reading** [example](https://example.org/path) ![panel](https://example.org/panel.jpg)")
+        XCTAssertTrue(String(parsed.characters).contains("Reading"))
+        XCTAssertTrue(String(parsed.characters).contains("example"))
+        XCTAssertFalse(parsed.runs.contains { $0.link != nil || $0.imageURL != nil })
     }
 
     private func reply() -> AiChatEntry {
