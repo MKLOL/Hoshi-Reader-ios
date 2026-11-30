@@ -21,6 +21,13 @@ nonisolated enum HoshiAutomation {
         #endif
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    static let statisticsFixtureRoot: URL? = {
+        guard fixtureEnvironment["HOSHI_UI_TESTING_STATISTICS"] == "1" else { return nil }
+        return FileManager.default.temporaryDirectory.appendingPathComponent("StatisticsUITestFixture", isDirectory: true)
+    }()
+    #endif
+
     static var preventReports: Bool {
         #if DEBUG || targetEnvironment(simulator)
         true

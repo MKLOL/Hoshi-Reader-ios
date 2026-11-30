@@ -103,7 +103,9 @@ struct UsageTodaySection: View {
         } header: {
             Text("Today")
         } footer: {
-            if hasUsage { Text("Lookups, bubbles and the timeline include your other devices once they sync over HTTP.") }
+            if hasUsage && HttpSyncSettingsStore.shared.isConfigured {
+                Text("Private library sync includes lookups, bubbles and the timeline from your other devices.")
+            }
         }
     }
 }

@@ -104,7 +104,14 @@ struct BookStorage {
     }
     
     static func getBooksDirectory() throws -> URL {
-        try getAppDirectory().appendingPathComponent("Books")
+        #if DEBUG && targetEnvironment(simulator)
+        if let fixture = HoshiAutomation.statisticsFixtureRoot {
+            let books = fixture.appendingPathComponent("Books", isDirectory: true)
+            try FileManager.default.createDirectory(at: books, withIntermediateDirectories: true)
+            return books
+        }
+        #endif
+        return try getAppDirectory().appendingPathComponent("Books")
     }
     
     @discardableResult

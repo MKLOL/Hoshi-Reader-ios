@@ -48,6 +48,12 @@ nonisolated final class UsageLog: @unchecked Sendable {
     private var decodedFiles: [URL: DecodedFile] = [:]
 
     init(directory: URL? = nil) {
+        #if DEBUG && targetEnvironment(simulator)
+        if directory == nil, let fixture = HoshiAutomation.statisticsFixtureRoot {
+            self.directory = fixture.appendingPathComponent("usage-log", isDirectory: true)
+            return
+        }
+        #endif
         self.directory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("usage-log", isDirectory: true)
     }
     func append(_ event: UsageEvent) {
