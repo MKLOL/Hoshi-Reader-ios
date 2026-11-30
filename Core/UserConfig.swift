@@ -349,13 +349,6 @@ class UserConfig {
         isEnabled: true
     )
     
-    static let defaultAudioSource = AudioSource(
-        name: "Default",
-        url: "https://hoshi-reader.manhhaoo-do.workers.dev/?term={term}&reading={reading}",
-        isEnabled: true,
-        isDefault: true
-    )
-    
     var customCSS: String {
         didSet { UserDefaults.standard.set(customCSS, forKey: "customCSS") }
     }
@@ -495,9 +488,16 @@ class UserConfig {
         
         if let data = defaults.data(forKey: "audioSources"),
            let sources = try? JSONDecoder().decode([AudioSource].self, from: data) {
-            self.audioSources = sources
+            // Earlier builds added a developer-operated service automatically. Keep the
+            // reader’s own providers and imported local audio.
+            let retained = sources.filter { !$0.isDefault }
+            self.audioSources = retained
+            if retained.count != sources.count,
+               let migrated = try? JSONEncoder().encode(retained) {
+                defaults.set(migrated, forKey: "audioSources")
+            }
         } else {
-            self.audioSources = [UserConfig.defaultAudioSource]
+            self.audioSources = []
         }
         self.enableLocalAudio = defaults.object(forKey: "enableLocalAudio") as? Bool ?? false
         self.audioEnableAutoplay = defaults.object(forKey: "audioEnableAutoplay") as? Bool ?? false

@@ -69,7 +69,7 @@ struct AudioView: View {
             } header: {
                 Text("Add Source")
             } footer: {
-                Text("Yomitan JSON audio sources are supported")
+                Text("Add a Yomitan audio source to hear online pronunciations, or import local audio below.")
             }
             
             Section {

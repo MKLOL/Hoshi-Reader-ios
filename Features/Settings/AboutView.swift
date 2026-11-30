@@ -30,6 +30,12 @@ struct AboutView: View {
             }
 
             Section {
+                Button {
+                    showPrivateAccess = true
+                } label: {
+                    Label("Private access", systemImage: "key")
+                }
+                .accessibilityIdentifier("about-private-access")
                 NavigationLink {
                     PrivacyPolicyView()
                 } label: {
@@ -132,16 +138,18 @@ struct AboutView: View {
                     text: bsdLicenseTtu
                 )
                 LicenseRow(
-                    name: "JMdict for Yomitan",
-                    license: "CC-BY-SA-4.0",
-                    url: "https://github.com/yomidevs/jmdict-yomitan",
-                    text: nil
+                    name: "JMdict",
+                    license: "CC BY-SA 4.0",
+                    url: "https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project",
+                    text: "JMdict dictionary data © Electronic Dictionary Research and Development Group. The downloadable English edition is converted to Yomitan format by Yomidevs.",
+                    licenseURL: "https://www.edrdg.org/edrdg/licence.html"
                 )
                 LicenseRow(
                     name: "Jiten frequency dictionary",
                     license: "CC BY-SA 4.0",
                     url: "https://jiten.moe/frequency-dictionaries",
-                    text: nil
+                    text: "Frequency rankings by Jiten.",
+                    licenseURL: "https://creativecommons.org/licenses/by-sa/4.0/"
                 )
                 LicenseRow(
                     name: "Kanji alive",
@@ -159,8 +167,16 @@ struct AboutView: View {
         }
         .navigationDestination(isPresented: $showPrivateAccess) {
             List {
-                NavigationLink("Private library") { HttpSyncSettingsView() }
-                NavigationLink("Translation provider") { AiSettingsView() }
+                Section {
+                    NavigationLink("Private library") { HttpSyncSettingsView() }
+                } footer: {
+                    Text("Enter a library token to sync books and reading progress. Some libraries also include podcasts.")
+                }
+                Section {
+                    NavigationLink("Translation provider") { AiSettingsView() }
+                } footer: {
+                    Text("Add your own provider key to ask about selected manga text or images.")
+                }
             }
             .navigationTitle("Private settings")
         }
@@ -300,12 +316,16 @@ private struct LicenseRow: View {
     let license: String
     let url: String
     let text: String?
-    
+    var licenseURL: String? = nil
+
     var body: some View {
         DisclosureGroup {
             VStack(alignment: .leading, spacing: 8) {
                 if let source = URL(string: url) {
                     Link("Source", destination: source)
+                }
+                if let licenseURL, let licenseLink = URL(string: licenseURL) {
+                    Link("License terms", destination: licenseLink)
                 }
                 if let text { Text(verbatim: text) }
             }

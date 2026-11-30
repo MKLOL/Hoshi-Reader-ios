@@ -131,6 +131,10 @@ struct PrivacyPolicyView: View {
                 Text("Optional usage reporting sends a random installation identifier, app and device details and aggregate settings and counts to dragos.games. Reports exclude titles and reading text. The server expires inactive installation records and old activity after 400 days. Turn reporting off in Advanced to stop sending and clear the local identifier.")
                 Text("Diagnostics stay on your device unless you share them. Sui Manga does not use advertising or cross-app tracking.")
             }
+            Section("Privacy contact") {
+                Text("Email ristachedragos@gmail.com for privacy questions or to request deletion of hosted data. Leave tokens and API keys out of the message.")
+                    .textSelection(.enabled)
+            }
         }
         .navigationTitle("Privacy")
     }

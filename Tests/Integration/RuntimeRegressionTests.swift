@@ -4,6 +4,25 @@ import WebKit
 @testable import Sui_Manga
 
 nonisolated final class RuntimeRegressionTests: XCTestCase {
+    @MainActor func testPronunciationStartsLocalAndMigratesOnlyTheBundledService() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "audioSources")
+        defer {
+            if let saved { defaults.set(saved, forKey: "audioSources") }
+            else { defaults.removeObject(forKey: "audioSources") }
+        }
+        defaults.removeObject(forKey: "audioSources")
+        XCTAssertTrue(UserConfig().enabledAudioSources.isEmpty)
+
+        let custom = AudioSource(name: "My provider", url: "https://example.org/audio")
+        let previous = AudioSource(name: "Default", url: "https://example.org/retired", isDefault: true)
+        let retained = [custom, UserConfig.localAudioSource]
+        defaults.set(try JSONEncoder().encode([previous] + retained), forKey: "audioSources")
+        XCTAssertEqual(UserConfig().enabledAudioSources, retained.map(\.url))
+        let data = try XCTUnwrap(defaults.data(forKey: "audioSources"))
+        XCTAssertEqual(try JSONDecoder().decode([AudioSource].self, from: data).map(\.url), retained.map(\.url))
+    }
+
     /// Settings → Diagnostics keeps a bounded record on the device, and reports a run that was
     /// still in front when it ended: iOS moves an app to the background before it quits it.
     func testDiagnosticsKeepTheNewestOfEachKindAndReportARunThatEndedInFront() async throws {

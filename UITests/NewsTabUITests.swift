@@ -17,7 +17,7 @@ final class PrivateLibraryNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Reader tutorial"].exists)
         XCTAssertFalse(app.buttons["Private library"].exists)
         app.buttons["About"].tap()
-        app.staticTexts["Version"].press(forDuration: 1)
+        app.buttons["about-private-access"].tap()
         app.buttons["Private library"].tap()
         XCTAssertTrue(app.secureTextFields["Library token"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.textFields["Base URL"].exists)
