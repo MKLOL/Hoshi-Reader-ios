@@ -58,6 +58,7 @@ final class ReaderWindow {
         let lifetime = ReaderWindowLifetime()
         self.lifetime = lifetime
         let host = UIHostingController(rootView: AnyView(content()
+            .environment(\.openURL, OpenURLAction { _ in .discarded })
             .environment(\.dismissReader, dismiss)
             .environment(\.readerWindowLifetime, lifetime)))
         host.modalPresentationStyle = .overFullScreen

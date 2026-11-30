@@ -93,12 +93,12 @@ final class AnonymousStatsReporter {
         self.automated = automated
         self.collect = collect
         self.post = post
-        self.enabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
+        self.enabled = defaults.bool(forKey: Self.enabledKey)
     }
 
     /// One delayed attempt per foreground transition; a pending attempt is shared by all scenes.
     func onForeground() {
-        guard !automated(), pending == nil else { return }
+        guard enabled, !automated(), pending == nil else { return }
         pending = Task { [weak self] in
             defer { self?.pending = nil }
             do { try await Task.sleep(for: .seconds(Double.random(in: 60...300))) }

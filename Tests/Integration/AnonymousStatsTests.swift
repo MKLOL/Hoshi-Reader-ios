@@ -9,6 +9,8 @@ nonisolated final class AnonymousStatsTests: XCTestCase {
             let reporter = AnonymousStatsReporter(defaults: defaults, directory: directory, now: { now }, automated: { false },
                 collect: { AnonymousStatsPayload(installId: $0, epubCount: 2) },
                 post: { reports.append(try XCTUnwrap(JSONSerialization.jsonObject(with: $0) as? [String: Any])); return 204 })
+            expect(await reporter.reportIfDue(), .disabled)
+            reporter.setEnabled(true)
             expect(await reporter.reportIfDue(), .notDue)
             XCTAssertNil(reporter.readState()?.installId)
             now += AnonymousStatsReporter.sendInterval - 1
@@ -32,6 +34,7 @@ nonisolated final class AnonymousStatsTests: XCTestCase {
             var sends = 0
             let reporter = AnonymousStatsReporter(defaults: defaults, directory: directory, now: { now }, automated: { false },
                 collect: { AnonymousStatsPayload(installId: $0) }, post: { _ in sends += 1; return 200 })
+            reporter.setEnabled(true)
             _ = await reporter.reportIfDue()
             now += AnonymousStatsReporter.sendInterval
             _ = await reporter.reportIfDue()
@@ -54,6 +57,7 @@ nonisolated final class AnonymousStatsTests: XCTestCase {
             var response = 503
             let reporter = AnonymousStatsReporter(defaults: defaults, directory: directory, now: { now }, automated: { false },
                 collect: { AnonymousStatsPayload(installId: $0) }, post: { _ in response })
+            reporter.setEnabled(true)
             _ = await reporter.reportIfDue()
             now += AnonymousStatsReporter.sendInterval
             expect(await reporter.reportIfDue(), .failed)

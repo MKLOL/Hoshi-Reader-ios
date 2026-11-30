@@ -48,7 +48,7 @@ nonisolated struct DiagnosticsReport: Sendable {
 
     /// The header, then one block per record, newest first within each group.
     var sections: [String] {
-        var sections = [(["Hoshi Reader Diagnostics"] + app.header).joined(separator: "\n")]
+        var sections = [(["Sui Manga Diagnostics"] + app.header).joined(separator: "\n")]
         for (index, crash) in capturedCrashes.enumerated() {
             sections.append(["Captured Crash \(index + 1)", "Time: \(Self.stamp(crash.time))", "Trace:", Self.bounded(crash.text)].joined(separator: "\n"))
         }

@@ -127,7 +127,7 @@ nonisolated final class DiagnosticsLog: @unchecked Sendable {
                                   time: Date = Date(), in directory: URL) -> URL? {
         let millis = Int64(time.timeIntervalSince1970 * 1000)
         let file = directory.appendingPathComponent("crash-\(millis).txt")
-        var lines = ["Captured Hoshi Reader crash", "Time: \(DiagnosticsReport.stamp(time))"] + header
+        var lines = ["Captured Sui Manga crash", "Time: \(DiagnosticsReport.stamp(time))"] + header
         lines += ["Exception: \(name)", "Reason: \(reason ?? "none given")", ""] + symbols
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

@@ -1,26 +1,17 @@
-*Last updated: November 9 2026*
-# Privacy Policy
+# Sui Manga privacy policy
 
-Your data stays on your device unless you use the features below.
+Updated November 30, 2026.
 
-**Google Drive Sync** - If enabled and when syncing a book, the book title, reading progress, statistics, and book cover can be uploaded to your Google Drive. The app can only access files that were created by the Google Cloud Project and cannot read any other files in your Drive. 
+**Your library.** Imported books, dictionaries, reading history and the built-in tutorial are stored on your device. The sample and its glossary work offline.
 
-**HTTP Sync** - When configured, books, per-device navigation histories, reading progress, reading preferences, reading statistics, streak settings, reading activity, translation history and translation prompts are sent to your chosen sync server. Activity includes reading sessions, looked-up words and manga bubble text used for translation. Device logs are excluded from system backups. Other devices’ cached activity is removed when switching sync accounts. A token pasted during first-launch setup is used with the Hoshi sync server at `dragos.games` unless you have set another address; you can change it in Settings → Advanced → HTTP Sync.
+**iCloud reading statistics.** If you enable iCloud in Statistics, Sui Manga uses your private iCloud database to merge daily and hourly reading counts and durations across devices. Records carry a hashed book identifier, dates, time zones and per-installation device identifiers. Book files, titles, device names, API keys, prompts, images and looked-up words are excluded. Turning off the feature stops future sync and removes its local cloud view. Turning it off does not delete your local reading history or records already in iCloud.
 
-**AI translation** - When you ask a cloud model for a translation, the text of the bubble or sentence, your prompt and any screenshot you selected are sent to the AI provider you configured, using your own API key. Keys are kept in the device Keychain and are never synced. Stored pre-translations and on-device models send nothing.
+**Private library.** If you connect using a library token, Sui Manga can transfer books, covers, reading progress, preferences, statistics, reading activity, translation history and prompts to the service at dragos.games. Reading activity can include looked-up words and manga bubble text. Translation history can include the selected image crop. Other devices using the same library token can access the synced data. Disconnecting removes the active token from this device and stops new transfers. Previously downloaded books remain in the library. Disconnecting and deleting the app do not delete that library on the server. Contact the person who issued your token about removing hosted material.
 
-**Audio** - When you play word audio or have Anki audio export configured, the word and reading are sent to a Cloudflare Worker by default. The default audio source can be disabled, and additional user-configurable audio sources can be added.
+**Translation providers.** If you configure a provider and grant permission, the app sends the selected text or cropped page image, relevant context and prompt to that provider when you request translation. Provider keys are stored in the device Keychain. Stored translations can be read locally.
 
-**AnkiMobile** - When you export a word to AnkiMobile, user-configurable word data is shared via URL schemes.
+**Dictionaries, audio and Anki.** Downloading or updating a dictionary contacts its source. When you play online pronunciation or include online audio in an Anki export, the word and reading go to the selected audio service. The default online service uses a Cloudflare Worker. Anki receives the fields you choose to export.
 
-**Third-Party Services** - Google Drive and Cloudflare are used as described above. Both services are governed by their respective privacy policies.
+**Usage reporting.** Optional reporting starts disabled for new installations. When enabled, it sends a random installation identifier, app and OS versions, hardware family, screen size, language, library and dictionary counts, and selected reading and sync settings to dragos.games. It excludes book titles, text, words, names and credentials. The first report waits at least 20 hours. You may turn reporting off in Settings → Advanced to cancel future reports and discard the local identifier. The service’s retention window is 400 days for activity and for installation records since their last report.
 
-**Data Deletion** - All local data is deleted when you uninstall the app. Google Drive data can be deleted directly from your Google Drive. You can sign out at any time to remove stored authentication tokens.
-
-**Anonymous usage statistics** - Enabled by default, this feature sends a random installation ID, app/iOS versions, hardware family, screen dimensions, language, book/dictionary counts and a few reading/sync switches to the Hoshi statistics service at `dragos.games`. Reports contain no book titles, reading text, looked-up words, sync server address, tokens, device name or vendor identifier. The first report waits at least 20 hours; later reports are separated by at least 20 hours. You can turn this off in Settings → Advanced → Share anonymous usage statistics before the first report. Turning it off deletes the local installation ID and cancels a pending report. Debug builds, simulators and automated tests do not send reports.
-
-**Diagnostics** - The app keeps a record on your device of crashes, unresponsive periods and exits that iOS reports for it, of reader pages that had to be loaded again, and of times it stopped while open. The record holds app and iOS versions, the hardware family, times and call stacks; it holds no book titles, reading text, account or sync token. It is never sent anywhere by the app and leaves the device only if you share it from Settings → Diagnostics.
-
-No advertising or cross-app tracking is used.
-
-For questions, open an issue on [GitHub](https://github.com/Manhhao/Hoshi-Reader/issues).
+**Diagnostics.** Crash information, call stacks and reader reload events stay on the device unless you share a report yourself through Diagnostics. Sui Manga uses no advertising or cross-app tracking.

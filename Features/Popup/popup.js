@@ -74,10 +74,6 @@ function getLanguageFromText(text, language) {
     return language ?? null;
 }
 
-function openExternalLink(url) {
-    webkit.messageHandlers.openLink.postMessage(url);
-}
-
 function showDescription(element) {
     const description = element.getAttribute('data-description');
     if (!description) {
@@ -798,25 +794,21 @@ function renderStructuredContent(parent, node, language = null, dictName = null,
     element.classList.add(`gloss-sc-${tagName}`);
     let nextLanguage = language;
     
-    if (node.href) {
-        element.setAttribute('href', node.href);
-        const isExternal = /^https?:\/\//i.test(node.href);
-        element.onclick = async (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (isExternal) {
-                openExternalLink(node.href);
-            } else {
-                const i = node.href.indexOf('?');
-                const query = i < 0 ? null : new URLSearchParams(node.href.slice(i + 1)).get('query');
-                const count = query ? await webkit.messageHandlers.lookupRedirect.postMessage(query) : 0;
-                if (count > 0) {
-                    redirect(count);
-                }
-            }
-        };
+    if (node.href && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(node.href)) {
+        // Only dictionary-internal lookup references are interactive.
+        const index = node.href.indexOf('?');
+        const query = index < 0 ? null : new URLSearchParams(node.href.slice(index + 1)).get('query');
+        if (query) {
+            element.setAttribute('href', '#');
+            element.onclick = async (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                const count = await webkit.messageHandlers.lookupRedirect.postMessage(query);
+                if (count > 0) redirect(count);
+            };
+        }
     }
-    
+
     if (node.title) {
         element.setAttribute('title', node.title);
     }

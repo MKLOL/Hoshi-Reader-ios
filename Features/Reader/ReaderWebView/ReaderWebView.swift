@@ -921,14 +921,8 @@ struct ReaderWebView: UIViewRepresentable {
                 return parent.onInternalLink(url)
             }
             
-            guard let scheme = url.scheme?.lowercased() else {
-                return false
-            }
-            if scheme == "http" || scheme == "https" {
-                UIApplication.shared.open(url)
-                return true
-            }
-            return false
+            // Consume outbound links from book content while preserving EPUB navigation.
+            return true
         }
         
         func highlightSelection(count: Int) {

@@ -1,27 +1,15 @@
 <div align="center">
 
-# Hoshi Reader
+# Sui Manga
 
 ![Language](https://img.shields.io/github/languages/top/Manhhao/Hoshi-Reader)
 ![Platform](https://img.shields.io/badge/platform-iOS-lightgrey)
 ![License](https://img.shields.io/github/license/Manhhao/Hoshi-Reader)
 
-Hoshi Reader is a lightweight Japanese EPUB reader with Yomitan dictionary support, made for immersion learning.
-<p align="center">
-    <img src="Pictures/books.PNG" width="25%" alt="books">
-    <img src="Pictures/reader.PNG" width="25%" alt="reader">
-    <img src="Pictures/popup_dict.PNG" width="25%" alt="popup">
-    <img src="Pictures/appearance.PNG" width="25%" alt="appearance">
-    <img src="Pictures/anki_view.PNG" width="25%" alt="anki">
-    <img src="Pictures/dictionary_view.PNG" width="25%" alt="dictionary">
-</p>
+Sui Manga is a Japanese manga and EPUB reader. The included three-page comic, *The Bookmark Cat*, teaches bubble selection, copying, word lookup and importing Mokuro manga. Choose a folder, ZIP or CBZ with page images and their matching `.mokuro` text file. The sample and its glossary work offline.
 
-## Download
-[![App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/hoshi-reader/id6758244332)
+The iOS app is based on [Hoshi Reader](https://github.com/Manhhao/Hoshi-Reader). See the [App Store checklist](docs/APP_STORE_CHECKLIST.md) for the release scope and remaining signing and submission work.
 
-If you'd like to try out features early consider joining the TestFlight Beta
-
-[![TestFlight](https://img.shields.io/badge/TestFlight-Join%20Beta-blue?logo=testflight&style=for-the-badge)](https://testflight.apple.com/join/G6KHqNAC)
 ## Features
 
 <div align="left">
@@ -32,7 +20,7 @@ If you'd like to try out features early consider joining the TestFlight Beta
 - **Audio support** for Yomitan online and **local audio** sources made for Ankiconnect Android
 - **AnkiMobile integration** with one-click mining
 - Support for all core handlebars used by [Lapis](https://github.com/donkuri/lapis)
-- **ッツ Reader sync**
+- **Optional iCloud reading statistics**
 - **Reading statistics**
 - Dictionary search
 - Bookshelves
@@ -72,13 +60,13 @@ If you're planning on contributing a feature or significant change, please open 
 | [Yomitan](https://github.com/yomidevs/yomitan) | Various code from pop-up dictionary | GPLv3 |
 | [ッツ Ebook Reader](https://github.com/ttu-ttu/ebook-reader) | Statistics | BSD-3 |
 | [JMdict for Yomitan](https://github.com/yomidevs/jmdict-yomitan) | Recommended term dictionary | CC-BY-SA-4.0 |
-| [Jiten](https://github.com/Sirush/Jiten) | Recommended frequency dictionary | Apache-2.0 |
+| [Jiten frequency lists](https://jiten.moe/frequency-dictionaries) | Recommended frequency dictionary | CC BY-SA 4.0 |
 | [Kanji alive](https://github.com/kanjialive/kanji-data-media) | Default audio source | CC-BY-4.0 |
 | [Tofugu/WaniKani Audio](https://github.com/tofugu/japanese-vocabulary-pronunciation-audio) | Default audio source | CC-BY-SA-4.0 |
 
 ## Issues
 
-Please open an issue [here](https://github.com/Manhhao/Hoshi-Reader/issues) or in the TMW thread.
+Report fork-specific issues to the Sui Manga maintainer.
 
 ## Special Thanks
 

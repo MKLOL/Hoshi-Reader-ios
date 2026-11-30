@@ -173,7 +173,6 @@ struct PopupWebView: UIViewRepresentable {
     
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.userContentController.add(context.coordinator, name: "openLink")
         config.userContentController.add(context.coordinator, name: "textSelected")
         config.userContentController.add(context.coordinator, name: "tapOutside")
         config.userContentController.add(context.coordinator, name: "swipeDismiss")
@@ -221,7 +220,6 @@ struct PopupWebView: UIViewRepresentable {
         Task {
             await WordAudioPlayer.shared.stop(id: coordinator.id)
         }
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "openLink")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "textSelected")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "tapOutside")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "swipeDismiss")
@@ -311,11 +309,7 @@ struct PopupWebView: UIViewRepresentable {
         
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             guard !parent.isPreview else { return }
-            if message.name == "openLink", let urlString = message.body as? String,
-               let url = URL(string: urlString) {
-                UIApplication.shared.open(url)
-            }
-            else if message.name == "tapOutside" {
+            if message.name == "tapOutside" {
                 selectionTask?.cancel(); redirectGeneration += 1
                 parent.onTapOutside?()
                 message.webView?.evaluateJavaScript("window.hoshiSelection.clearSelection()")

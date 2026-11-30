@@ -53,7 +53,7 @@ nonisolated struct StorageCleanup: Sendable {
             category(.imports, "Interrupted imports",
                      "Manga and dictionaries that were only partly unpacked.", imports, idle: Self.idle),
             category(.received, "Files received from other apps",
-                     "Copies iOS made of files opened in Hoshi Reader, left behind after their import.",
+                     "Copies iOS made of files opened in Sui Manga, left behind after their import.",
                      children(of: received), idle: Self.receivedIdle)
         ].compactMap { $0 }
     }

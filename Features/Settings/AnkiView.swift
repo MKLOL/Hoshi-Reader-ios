@@ -71,7 +71,7 @@ struct AnkiView: View {
                     Text("Config");
                 } footer: {
                     if !ankiManager.useAnkiConnect {
-                        Text("Importing a .colpkg/.apkg backup from Anki will allow Hoshi Reader to check for duplicates immediately. It's recommended to do this periodically to reduce drift.")
+                        Text("Importing a .colpkg/.apkg backup from Anki will allow Sui Manga to check for duplicates immediately. It's recommended to do this periodically to reduce drift.")
                     }
                 }
                 
