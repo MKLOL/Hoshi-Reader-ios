@@ -79,6 +79,10 @@ import Foundation
             } catch {
                 guard !Task.isCancelled, id == configID else { return }
                 handle(error)
+                if let failure = error as? PodcastHTTPError, failure.status == 401,
+                   HttpSyncSettingsStore.shared.currentConfig() == config {
+                    try? HttpSyncSettingsStore.shared.disconnect()
+                }
             }
             do { try await Task.sleep(for: .seconds(60)) } catch { return }
         }

@@ -9,12 +9,10 @@
 import SwiftUI
 
 struct AboutView: View {
+    @State private var showPrivateAccess = false
+
     private var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-    }
-    
-    private var build: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
     }
     
     var body: some View {
@@ -26,17 +24,19 @@ struct AboutView: View {
                     Text("\(version)")
                         .foregroundStyle(.secondary)
                 }
+                .contentShape(Rectangle())
+                .onLongPressGesture { showPrivateAccess = true }
+                .accessibilityAction(named: "Private settings") { showPrivateAccess = true }
             }
-            
+
             Section {
-                Link(destination: URL(string: "https://github.com/Manhhao/Hoshi-Reader")!) {
-                    Label("GitHub", systemImage: "link")
-                }
-                Link(destination: URL(string: "https://github.com/Manhhao/Hoshi-Reader/blob/main/PRIVACY.md")!) {
+                NavigationLink {
+                    PrivacyPolicyView()
+                } label: {
                     Label("Privacy Policy", systemImage: "hand.raised")
                 }
             }
-            
+
             Section("Dependencies") {
                 LicenseRow(
                     name: "AEXML (EPUBKit)",
@@ -132,9 +132,9 @@ struct AboutView: View {
                     text: nil
                 )
                 LicenseRow(
-                    name: "Jiten",
-                    license: "Apache-2.0",
-                    url: "https://github.com/Sirush/Jiten",
+                    name: "Jiten frequency dictionary",
+                    license: "CC BY-SA 4.0",
+                    url: "https://jiten.moe/frequency-dictionaries",
                     text: nil
                 )
                 LicenseRow(
@@ -150,6 +150,13 @@ struct AboutView: View {
                     text: nil
                 )
             }
+        }
+        .navigationDestination(isPresented: $showPrivateAccess) {
+            List {
+                NavigationLink("Private library") { HttpSyncSettingsView() }
+                NavigationLink("Translation provider") { AiSettingsView() }
+            }
+            .navigationTitle("Private settings")
         }
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
@@ -289,23 +296,22 @@ private struct LicenseRow: View {
     let text: String?
     
     var body: some View {
-        if let text {
-            DisclosureGroup {
-                VStack(alignment: .leading, spacing: 8) {
-                    Link("GitHub", destination: URL(string: url)!)
-                        .font(.caption)
-                    Text(text)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 8) {
+                if let source = URL(string: url) {
+                    Link("Source", destination: source)
                 }
-            } label: {
-                label
+                if let text { Text(verbatim: text) }
             }
-        } else {
-            Link(destination: URL(string: url)!) {
-                label
-            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+        } label: {
+            label
         }
+        .environment(\.openURL, OpenURLAction { url in
+            url.scheme == "https" ? .systemAction : .discarded
+        })
     }
     
     private var label: some View {

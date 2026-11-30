@@ -22,10 +22,12 @@ struct PopupCardsView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                Picker("Card", selection: $dictionary) {
-                    Text("Dictionary").tag(true)
-                    Text("Translation").tag(false)
-                }.pickerStyle(.segmented).padding().accessibilityIdentifier("card-type")
+                if AiChatSettingsStore.shared.canTranslate {
+                    Picker("Card", selection: $dictionary) {
+                        Text("Dictionary").tag(true)
+                        Text("Translation").tag(false)
+                    }.pickerStyle(.segmented).padding().accessibilityIdentifier("card-type")
+                }
                 HStack {
                     Text("Actual-size preview · scroll to inspect").font(.caption).foregroundStyle(.secondary)
                     Spacer()

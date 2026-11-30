@@ -1,6 +1,6 @@
 import XCTest
 
-/// Exercise the real shell with all five tabs and sync enabled, including the iPad mini's
+/// Exercise the real shell with the private library tabs and sync enabled, including the iPad mini's
 /// shared top row. No toolbar overflow or long menu button should hide routine navigation.
 final class BookshelfNavigationUITests: XCTestCase {
     @MainActor func testMangaTextEnlargementPresetsAndLivePreview() throws {
@@ -76,7 +76,7 @@ final class BookshelfNavigationUITests: XCTestCase {
                 (app.frame.width > app.frame.height) == expectedLandscape
             }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed)
-            for title in ["Books", "News", "Dictionary", "Podcasts", "Settings"] {
+            for title in ["Books", "Dictionary", "Podcasts", "Settings"] {
                 let tab = app.tabBars.buttons[title]
                 XCTAssertTrue(tab.isHittable, "\(title) requires overflow: \(app.debugDescription)")
                 tab.tap()

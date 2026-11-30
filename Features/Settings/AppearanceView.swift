@@ -133,7 +133,7 @@ struct AppearanceView: View {
 
                     Toggle("Hide Furigana", isOn: $userConfig.readerHideFurigana)
 
-                    if !textOnly {
+                    if !textOnly && AiChatSettingsStore.shared.canTranslate {
                         Toggle("Sentence translations", isOn: $userConfig.readerShowSentenceTranslations)
                     }
                 }

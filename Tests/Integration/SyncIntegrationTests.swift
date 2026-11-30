@@ -580,8 +580,8 @@ nonisolated final class SyncIntegrationTests: XCTestCase {
         let config = UserConfig()
         config.enableSync = false // TTU is unrelated to the configured HTTP transport under test.
         let host = UIHostingController(rootView: AnyView(BookshelfView(pendingImportURL: .constant(nil),
-            pendingRemoteImportURL: .constant(nil), pendingLookup: .constant(nil),
-            pendingTab: .constant(nil), pendingNewsURL: .constant(nil)).environment(config)))
+            pendingLookup: .constant(nil),
+            pendingTab: .constant(nil), pendingTutorialBook: .constant(nil)).environment(config)))
         window.rootViewController = host
         window.makeKeyAndVisible()
         defer {

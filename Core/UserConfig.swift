@@ -429,7 +429,7 @@ class UserConfig {
         self.deduplicatePitchAccents = defaults.object(forKey: "deduplicatePitchAccents") as? Bool ?? false
         self.compactPitchAccents = defaults.object(forKey: "compactPitchAccents") as? Bool ?? true
         
-        self.enableSync = defaults.object(forKey: "enableSync") as? Bool ?? false
+        self.enableSync = false
         self.syncMode = defaults.string(forKey: "syncMode")
             .flatMap(SyncMode.init) ?? .auto
         self.enableAutoSync = defaults.object(forKey: "enableAutoSync") as? Bool ?? false

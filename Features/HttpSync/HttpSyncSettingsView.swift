@@ -5,17 +5,14 @@
 //  Copyright © 2026 Manhhao.
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings screen for the v2 KV HTTP sync: base URL, bearer token (→ Keychain), an enable
-//  toggle for the reader auto-push hooks, and a "Sync now" button with last-status / error
-//  display. Mirrors the Android HttpSyncSettingsView.
-//
-
 import SwiftUI
 
 struct HttpSyncSettingsView: View {
     @State private var store = HttpSyncSettingsStore.shared
     @State private var manager = HttpSyncManager.shared
-    @State private var tokenField: String = ""
+    @State private var tokenField = ""
+    @State private var connectionTask: Task<Void, Never>?
+    @State private var accessError: String?
     @State private var showErrorDetails = false
     @State private var interrupted = HttpSyncDownloadCache.Summary()
     @State private var cleaning = false
@@ -23,89 +20,125 @@ struct HttpSyncSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                TextField("Base URL", text: $store.baseURL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                SecureField("Bearer token", text: $tokenField)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onChange(of: tokenField) { _, newValue in
-                        store.token = newValue
-                    }
-            } header: {
-                Text("Server")
-            } footer: {
-                Text("The server is a generic key/value store. The token is stored in the Keychain and never synced.")
-            }
-
-            Section {
-                Label("Reading progress syncs automatically", systemImage: "arrow.triangle.2.circlepath")
-            } footer: {
-                Text("Page turns, reading statistics and translation replies sync whenever a server and token are configured.")
-            }
-
-            Section {
-                Button {
-                    starting = true
-                    Task { await manager.syncNow(); starting = false }
-                } label: {
-                    HStack {
-                        Text("Sync now")
-                        Spacer()
-                        if manager.isSyncing || starting { ProgressView() }
-                    }
-                }
-                .disabled(manager.isSyncing || starting || !store.isConfigured)
-
-                if manager.isSyncing, let progress = manager.progress {
-                    HttpSyncProgressView(progress: progress, transfer: manager.transferProgress)
-                }
-                if manager.isSyncing || starting {
-                    Button("Cancel sync", role: .cancel) { manager.cancelSync() }
-                }
-            } footer: {
-                statusFooter
-            }
-
-            Section {
-                LabeledContent("Unused transfers", value: "\(interrupted.count)")
-                LabeledContent("Storage", value: ByteCountFormatter.string(fromByteCount: interrupted.bytes, countStyle: .file))
-                Button("Remove unused transfers", role: .destructive) {
-                    cleaning = true
-                    Task {
-                        _ = await manager.cleanInterruptedDownloads()
-                        interrupted = await manager.interruptedDownloadSummary()
-                        cleaning = false
-                    }
-                }
-                .disabled(cleaning || interrupted.count == 0)
-            } header: { Text("Interrupted downloads") }
-              footer: { Text("Interrupted books resume on the next sync. Active transfers are kept; unused transfers older than a week are removed automatically.") }
-
-            if !manager.lastErrors.isEmpty {
+            if store.isConfigured {
                 Section {
-                    DisclosureGroup("Sync errors (\(manager.lastErrors.count))", isExpanded: $showErrorDetails) {
-                        ForEach(Array(manager.lastErrors.enumerated()), id: \.offset) { _, error in
-                            Text(error)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    LabeledContent("Server", value: "dragos.games")
+                    Button("Disconnect this device", role: .destructive) {
+                        do {
+                            try store.disconnect()
+                            manager.cancelSync()
+                            accessError = nil
+                        } catch { accessError = error.localizedDescription }
+                    }
+                }
+            } else {
+                Section {
+                    SecureField("Library token", text: $tokenField)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .disabled(connectionTask != nil)
+                    Button {
+                        connect()
+                    } label: {
+                        HStack {
+                            Text("Connect")
+                            if connectionTask != nil { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(tokenField.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || connectionTask != nil)
+                } footer: {
+                    Text("Connect to the private library on dragos.games. Books, reading activity, preferences and translation history, including saved image crops, can sync with other devices using this token.")
+                }
+            }
+            if let accessError { Text(accessError).foregroundStyle(.red) }
+            if store.isConfigured {
+                Section {
+                    Label("Reading progress syncs automatically", systemImage: "arrow.triangle.2.circlepath")
+                } footer: {
+                    Text("Page turns, reading statistics and translation replies sync while this device is connected.")
+                }
+
+                Section {
+                    Button {
+                        starting = true
+                        Task { await manager.syncNow(); starting = false }
+                    } label: {
+                        HStack {
+                            Text("Sync now")
+                            Spacer()
+                            if manager.isSyncing || starting { ProgressView() }
+                        }
+                    }
+                    .disabled(manager.isSyncing || starting || !store.isConfigured)
+
+                    if manager.isSyncing, let progress = manager.progress {
+                        HttpSyncProgressView(progress: progress, transfer: manager.transferProgress)
+                    }
+                    if manager.isSyncing || starting {
+                        Button("Cancel sync", role: .cancel) { manager.cancelSync() }
+                    }
+                } footer: {
+                    statusFooter
+                }
+
+                Section {
+                    LabeledContent("Unused transfers", value: "\(interrupted.count)")
+                    LabeledContent("Storage", value: ByteCountFormatter.string(fromByteCount: interrupted.bytes, countStyle: .file))
+                    Button("Remove unused transfers", role: .destructive) {
+                        cleaning = true
+                        Task {
+                            _ = await manager.cleanInterruptedDownloads()
+                            interrupted = await manager.interruptedDownloadSummary()
+                            cleaning = false
+                        }
+                    }
+                    .disabled(cleaning || interrupted.count == 0)
+                } header: { Text("Interrupted downloads") }
+                  footer: { Text("Interrupted books resume on the next sync. Active transfers are kept; unused transfers older than a week are removed automatically.") }
+
+                if !manager.lastErrors.isEmpty {
+                    Section {
+                        DisclosureGroup("Sync errors (\(manager.lastErrors.count))", isExpanded: $showErrorDetails) {
+                            ForEach(Array(manager.lastErrors.enumerated()), id: \.offset) { _, error in
+                                Text(error)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
             }
         }
-        .navigationTitle("HTTP Sync")
+        .navigationTitle("Private library")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { tokenField = store.token }
         .onDisappear {
+            connectionTask?.cancel()
+            guard store.isConfigured else { return }
             manager.syncInBackground()
             HttpStatisticsLane.shared.schedule(flush: true)
         }
-        .task { interrupted = await manager.interruptedDownloadSummary() }
+        .task(id: store.isConfigured) {
+            if store.isConfigured { interrupted = await manager.interruptedDownloadSummary() }
+        }
         .onChange(of: manager.isSyncing) { _, _ in
             Task { interrupted = await manager.interruptedDownloadSummary() }
+        }
+    }
+
+    private func connect() {
+        accessError = nil
+        connectionTask = Task {
+            defer { connectionTask = nil }
+            do {
+                try await store.connect(tokenField)
+                tokenField = ""
+                await manager.syncNow()
+            } catch is CancellationError {
+            } catch let error as PodcastHTTPError where [401, 403].contains(error.status) {
+                accessError = "The server did not accept this token."
+            } catch {
+                accessError = error.localizedDescription
+            }
         }
     }
 
@@ -115,8 +148,6 @@ struct HttpSyncSettingsView: View {
             Text(error).foregroundStyle(.red)
         } else if let status = manager.lastStatus {
             Text("Last sync: \(status)")
-        } else if !store.isConfigured {
-            Text("Add a base URL and token to enable sync.")
         }
     }
 

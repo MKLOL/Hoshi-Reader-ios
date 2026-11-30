@@ -15,6 +15,8 @@ struct BookshelfView: View {
     @Environment(\.horizontalSizeClass) private var contentSizeClass
     @Environment(UserConfig.self) private var userConfig
     @State private var viewModel = BookshelfViewModel()
+    @State private var readerWindow = ReaderWindow()
+    @State private var privateLibrary = HttpSyncSettingsStore.shared
     @State private var showDictionaries = false
     @State private var showAnkiSettings = false
     @State private var showAppearance = false
@@ -31,11 +33,9 @@ struct BookshelfView: View {
     @State private var showBulkDeleteConfirmation = false
     @State private var sasayakiBook: BookMetadata?
     @Binding var pendingImportURL: URL?
-    @Binding var pendingRemoteImportURL: URL?
     @Binding var pendingLookup: String?
     @Binding var pendingTab: Int?
-    /// An article URL shared into the app ("Save as article"); the News tab saves and opens it.
-    @Binding var pendingNewsURL: String?
+    @Binding var pendingTutorialBook: BookMetadata?
     
     var body: some View {
         TabView(selection: Binding(get: { selectedTab }, set: { newTab in
@@ -48,11 +48,11 @@ struct BookshelfView: View {
                 NavigationStack(path: $navigationPath) {
                     ScrollView {
                         let sections = viewModel.shelfSections(sortedBy: userConfig.bookshelfSortOption, showReading: userConfig.bookshelfShowReading)
-                        if viewModel.books.isEmpty && !HttpSyncCloudBooks.shared.hasRecords {
+                        if viewModel.books.isEmpty && !(privateLibrary.isConfigured && HttpSyncCloudBooks.shared.hasRecords) {
                             ContentUnavailableView {
                                 Label("No Books", systemImage: "books.vertical")
                             } description: {
-                                Text("Import manga using the \(Image(systemName: "plus")) button to start reading.")
+                                Text("Use the \(Image(systemName: "plus")) button to import a manga ZIP, CBZ or folder with Mokuro text and page images.")
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.top, 160)
@@ -65,14 +65,15 @@ struct BookshelfView: View {
                                         showTitle: sections.count > 1,
                                         isSelecting: isSelecting,
                                         selectedBooks: $selectedBooks,
-                                        pendingLookup: $pendingLookup,
-                                        pendingTab: $pendingTab,
+                                        onOpen: openBook,
                                         onMatch: { sasayakiBook = $0 }
                                     )
                                 }
                             }
                         }
-                        CloudBookshelfView(installedBooks: viewModel.books, sortOption: userConfig.bookshelfSortOption)
+                        if privateLibrary.isConfigured {
+                            CloudBookshelfView(installedBooks: viewModel.books, sortOption: userConfig.bookshelfSortOption)
+                        }
                     }
                     .navigationTitle("Books")
                     .scrollIndicators(.hidden)
@@ -121,15 +122,6 @@ struct BookshelfView: View {
                 .environment(\.horizontalSizeClass, contentSizeClass)
             }
             
-            // Tag 3 keeps the existing Books/Dictionary/Settings tags (0/1/2) that quick actions and
-            // pendingTab rely on; the declaration order puts News second.
-            Tab("News", systemImage: "newspaper", value: 3) {
-                NavigationStack {
-                    NewsView(pendingSharedURL: $pendingNewsURL)
-                }
-                .environment(\.horizontalSizeClass, contentSizeClass)
-            }
-
             Tab("Dictionary", systemImage: "character.magnify.ja", value: 1) {
                 NavigationStack {
                     DictionarySearchView(
@@ -142,7 +134,7 @@ struct BookshelfView: View {
                 .environment(\.horizontalSizeClass, contentSizeClass)
             }
             
-            if PodcastStore.shared.enabled {
+            if privateLibrary.isConfigured && PodcastStore.shared.enabled {
                 Tab("Podcasts", systemImage: "headphones", value: 4) {
                     PodcastsView().environment(\.horizontalSizeClass, contentSizeClass)
                 }
@@ -191,9 +183,12 @@ struct BookshelfView: View {
                             Label("Popup Cards", systemImage: "rectangle.on.rectangle")
                         }.accessibilityIdentifier("settings-popup-cards")
                         Section {
-                            Link(destination: URL(string: "https://github.com/Manhhao/Hoshi-Reader/issues")!) {
-                                Label("Report an Issue", systemImage: "exclamationmark.bubble")
+                            Button {
+                                FirstLaunchSetup.shared.showTutorial()
+                            } label: {
+                                Label("Reader tutorial", systemImage: "book.pages")
                             }
+                            .foregroundStyle(.primary)
                             NavigationLink {
                                 DiagnosticsView()
                             } label: {
@@ -231,23 +226,33 @@ struct BookshelfView: View {
         // Restore the real size class inside every tab so tablet readers and split layouts
         // retain their normal dimensions and presentations.
         .environment(\.horizontalSizeClass, UIDevice.current.userInterfaceIdiom == .pad ? .compact : contentSizeClass)
+        .task { await privateLibrary.restoreLegacyAccess() }
+        .onChange(of: privateLibrary.currentConfig(), initial: true) { _, config in
+            HttpSyncCloudBooks.shared.activateScope(config: config)
+            if config.isConfigured { HttpSyncManager.shared.syncInBackground() }
+        }
         .task(id: PodcastStore.shared.configID) { await PodcastStore.shared.monitorAccess() }
         .onChange(of: PodcastStore.shared.enabled) { _, enabled in if !enabled && selectedTab == 4 { selectedTab = 0 } }
 
         .onChange(of: pendingTab) { _, tab in
             if let tab {
-                selectedTab = tab
+                if [0, 1, 2].contains(tab) || (tab == 4 && privateLibrary.isConfigured && PodcastStore.shared.enabled) {
+                    readerWindow.dismiss()
+                    selectedTab = tab
+                }
                 pendingTab = nil
             }
         }
-        .onChange(of: pendingNewsURL, initial: true) { _, url in
-            // Through pendingTab rather than selectedTab so an open reader on the Books tab closes.
-            if url != nil {
-                pendingTab = 3
-            }
+        .onChange(of: pendingTutorialBook?.folder, initial: true) { _, _ in
+            guard let book = pendingTutorialBook else { return }
+            selectedTab = 0
+            viewModel.loadBooks()
+            pendingTutorialBook = nil
+            openBook(book)
         }
         .onChange(of: pendingLookup) { _, text in
             if let text {
+                readerWindow.dismiss()
                 selectedTab = 1
                 dictionaryRoute = DictionaryRoute(
                     query: text,
@@ -276,13 +281,6 @@ struct BookshelfView: View {
                 // is removed after the worker releases it; EPUB/Anki remain synchronous.
                 if ext != "cbz" && ext != "zip" { viewModel.clearInbox() }
                 pendingImportURL = nil
-            }
-        }
-        .onChange(of: pendingRemoteImportURL) { _, url in
-            if let url {
-                navigationPath = NavigationPath()
-                viewModel.importRemoteBook(from: url)
-                pendingRemoteImportURL = nil
             }
         }
         .alert("Error", isPresented: $viewModel.shouldShowError) {
@@ -315,6 +313,15 @@ struct BookshelfView: View {
         }
     }
     
+    private func openBook(_ book: BookMetadata) {
+        MangaStartupTrace.bookSelected(book.id)
+        readerWindow.present {
+            ReaderLoader(book: book).environment(userConfig)
+        } onDismiss: {
+            viewModel.loadBooks()
+        }
+    }
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {

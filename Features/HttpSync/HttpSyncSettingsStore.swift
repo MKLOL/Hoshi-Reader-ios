@@ -5,15 +5,7 @@
 //  Copyright © 2026 Manhhao.
 //  SPDX-License-Identifier: GPL-3.0-or-later
 //
-//  Settings + runtime cursor for the v2 KV HTTP sync, ported from the Android
-//  HttpSyncSettings/HttpSyncSettingsRepository. Mirrors the Android persistence split:
-//   - baseURL, enabled, syncMode, lastSyncedAt cursor live in UserDefaults.
-//   - the bearer token lives in the Keychain (SecretKeys.httpSyncToken) — it must never
-//     end up in a plist backup the way an API key shouldn't.
-//
-//  enabled gates the reader-side auto-push hooks (onPageTurnPersisted / onChatEntryPersisted).
-//  When off, page turns and chat entries still save locally and the manual "Sync now" button
-//  still works; only the silent fire-and-forget pushes are suppressed.
+//  Private library credentials are bound to the hosted service and stored in the Keychain.
 //
 
 import Foundation
@@ -31,13 +23,11 @@ enum HttpSyncMode: String, CaseIterable, Codable, Sendable {
 final class HttpSyncSettingsStore {
     @MainActor static let shared = HttpSyncSettingsStore()
 
-    /// Default base URL the screen pre-fills with. Points at the fork owner's own server; users
-    /// can type anything else and that value gets persisted.
-    static let defaultBaseURL = "https://dragos.games/api/book_sync"
+    nonisolated static let defaultBaseURL = "https://dragos.games/api/book_sync"
 
     private enum Keys {
         static let baseURL = "httpSync.baseURL"
-        static let enabled = "httpSync.enabled"
+        static let legacyRetired = "httpSync.privateLibrary.legacyRetired"
         static let syncMode = "httpSync.syncMode"
         static let lastSyncedAt = "httpSync.lastSyncedAt"
     }
@@ -49,16 +39,27 @@ final class HttpSyncSettingsStore {
     private var tokenRevision = 0
     private var connectionGeneration: UInt64 = 0
 
-    /// Base URL of the sync server, e.g. `https://dragos.games/api/book_sync`. No trailing slash.
-    var baseURL: String {
+    // Debug integration tests exercise the real transport against an isolated fixture server.
+    #if DEBUG
+    var baseURL = defaultBaseURL {
         didSet {
-            // Preserve the draft while typing (especially the two slashes in https://).
-            defaults.set(baseURL, forKey: Keys.baseURL)
-            if Self.normalizeBaseURL(oldValue) != Self.normalizeBaseURL(baseURL) {
-                connectionGeneration &+= 1
-                lastSyncedAt = nil
-            }
+            guard Self.normalizeBaseURL(oldValue) != Self.normalizeBaseURL(baseURL) else { return }
+            cachedToken = nil
+            connectionGeneration &+= 1
+            lastSyncedAt = nil
         }
+    }
+    #else
+    let baseURL = defaultBaseURL
+    #endif
+
+    private var credentialKey: String {
+        #if DEBUG
+        if Self.normalizeBaseURL(baseURL) != Self.defaultBaseURL {
+            return SecretKeys.hostedLibraryToken + ".fixture." + PodcastRules.account(baseURL: baseURL, token: "")
+        }
+        #endif
+        return SecretKeys.hostedLibraryToken
     }
 
     /// Whether HTTP sync auto-push hooks are wired up. "Sync now" works regardless.
@@ -90,14 +91,14 @@ final class HttpSyncSettingsStore {
         get {
             _ = tokenRevision
             if let cachedToken { return cachedToken }
-            let stored = Keychain.get(SecretKeys.httpSyncToken) ?? ""
+            let stored = Keychain.get(credentialKey) ?? ""
             cachedToken = stored
             return stored
         }
         set {
             let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
             let changed = token != trimmed
-            if Keychain.set(trimmed.isEmpty ? nil : trimmed, for: SecretKeys.httpSyncToken) {
+            if Keychain.set(trimmed.isEmpty ? nil : trimmed, for: credentialKey) {
                 cachedToken = trimmed
                 tokenRevision &+= 1
                 if changed { connectionGeneration &+= 1; lastSyncedAt = nil }
@@ -114,15 +115,49 @@ final class HttpSyncSettingsStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        // Fall back to the default URL only when nothing was ever written — once the user has
-        // typed (even cleared the field to ""), that explicit value wins. Matches Android.
-        if let stored = defaults.string(forKey: Keys.baseURL) {
-            self.baseURL = stored
-        } else {
-            self.baseURL = Self.defaultBaseURL
-        }
         self.syncMode = HttpSyncMode(rawValue: defaults.string(forKey: Keys.syncMode) ?? "") ?? .manual
         self.lastSyncedAt = defaults.string(forKey: Keys.lastSyncedAt)
+    }
+
+    /// New tokens enter the active account only after a read-only authenticated request.
+    func connect(_ input: String, verify: (HttpSyncConfig) async throws -> Void = { config in
+        _ = try await PodcastAPI().access(config: config)
+    }) async throws {
+        let candidate = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !candidate.isEmpty else { throw HttpSyncError("Enter a library token.") }
+        let generation = connectionGeneration
+        try await verify(HttpSyncConfig(baseURL: baseURL, token: candidate))
+        try Task.checkCancellation()
+        guard generation == connectionGeneration else { throw CancellationError() }
+        token = candidate
+        guard token == candidate else { throw HttpSyncError("Could not save the token in the Keychain.") }
+        defaults.set(true, forKey: Keys.legacyRetired)
+    }
+
+    func disconnect() throws {
+        token = ""
+        guard token.isEmpty else { throw HttpSyncError("Could not remove the token from the Keychain.") }
+        defaults.set(true, forKey: Keys.legacyRetired)
+    }
+
+    /// Older versions used one Keychain slot for every server, even across reinstalls.
+    /// A host-bound credential or matching previously synced catalogue identifies its origin.
+    func restoreLegacyAccess() async {
+        guard baseURL == Self.defaultBaseURL, !isConfigured, !defaults.bool(forKey: Keys.legacyRetired),
+              let old = Keychain.get(SecretKeys.httpSyncToken), !old.isEmpty else { return }
+        let oldHost = defaults.string(forKey: Keys.baseURL)
+        let scope = PodcastRules.account(baseURL: Self.defaultBaseURL, token: old)
+        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let catalogue = root.appendingPathComponent("HoshiCloudCatalogue/\(scope)/catalogue.json")
+        let podcasts = root.appendingPathComponent("Podcasts/\(scope)")
+        let knownHostedAccount = FileManager.default.fileExists(atPath: podcasts.path) || FileManager.default.fileExists(atPath: catalogue.path)
+        guard Self.canMigrateLegacyToken(savedURL: oldHost, hostedAccountEvidence: knownHostedAccount) else { return }
+        try? await connect(old)
+    }
+
+    nonisolated static func canMigrateLegacyToken(savedURL: String?, hostedAccountEvidence: Bool) -> Bool {
+        if let savedURL { return normalizeBaseURL(savedURL) == defaultBaseURL }
+        return hostedAccountEvidence
     }
 
     /// Snapshot of the connection parameters for handing to a transport off the main actor.

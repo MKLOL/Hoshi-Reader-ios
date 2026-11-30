@@ -73,6 +73,38 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
         for entry in [current, active, restored, unknown] { XCTAssertTrue(FileManager.default.fileExists(atPath: entry.path)) }
         cache.release(active)
     }
+    func testOnlyKnownHostedLegacyTokensCanMigrate() {
+        let hosted = HttpSyncSettingsStore.defaultBaseURL
+        XCTAssertTrue(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: hosted + "/", hostedAccountEvidence: false))
+        XCTAssertTrue(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: nil, hostedAccountEvidence: true))
+        XCTAssertFalse(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: nil, hostedAccountEvidence: false))
+        XCTAssertFalse(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: "", hostedAccountEvidence: false))
+        XCTAssertFalse(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: "https://another.example", hostedAccountEvidence: true))
+    }
+
+    @MainActor func testPrivateTokenIsActivatedOnlyAfterVerificationAndCanBeRemoved() async throws {
+        let suite = "PrivateAccess.\(UUID())", defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HttpSyncSettingsStore(defaults: defaults)
+        store.baseURL = "http://localhost/\(suite)"
+        defer { try? store.disconnect() }
+
+        do {
+            try await store.connect("rejected") { _ in throw PodcastHTTPError(status: 401, message: "Rejected") }
+            XCTFail("Invalid tokens must not activate a library")
+        } catch {
+            XCTAssertFalse(store.isConfigured)
+        }
+        try await store.connect(" accepted ") { candidate in
+            XCTAssertEqual(candidate.token, "accepted")
+            XCTAssertFalse(store.isConfigured)
+        }
+        XCTAssertTrue(store.isConfigured)
+        XCTAssertEqual(store.token, "accepted")
+        try store.disconnect()
+        XCTAssertFalse(store.isConfigured)
+    }
+
     @MainActor func testURLDraftRemainsEditableAndCursorBelongsToConfiguration() throws {
         let suite = "HttpSyncTransferTests-\(UUID())", defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }

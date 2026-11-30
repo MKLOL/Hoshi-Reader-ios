@@ -86,7 +86,7 @@ struct BookCover: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                if hasPretranslations {
+                if hasPretranslations && AiChatSettingsStore.shared.canTranslate {
                     Image(systemName: "translate")
                         .font(.system(size: 14, weight: .semibold))
                         .padding(5)

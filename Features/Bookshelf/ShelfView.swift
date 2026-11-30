@@ -10,8 +10,6 @@ import SwiftUI
 
 struct ShelfView: View {
     @Environment(UserConfig.self) var userConfig
-    @State private var selectedBook: BookMetadata?
-    @State private var readerWindow = ReaderWindow()
     @State private var isCollapsed: Bool
     @State private var compactRowCount = 4
     var viewModel: BookshelfViewModel
@@ -19,8 +17,7 @@ struct ShelfView: View {
     var showTitle: Bool = true
     var isSelecting: Bool = false
     @Binding var selectedBooks: Set<BookMetadata>
-    @Binding var pendingLookup: String?
-    @Binding var pendingTab: Int?
+    let onOpen: (BookMetadata) -> Void
     var onMatch: (BookMetadata) -> Void
     private let columns = [
         GridItem(.adaptive(minimum: 160), spacing: 20)
@@ -35,8 +32,7 @@ struct ShelfView: View {
         showTitle: Bool = true,
         isSelecting: Bool = false,
         selectedBooks: Binding<Set<BookMetadata>>,
-        pendingLookup: Binding<String?>,
-        pendingTab: Binding<Int?>,
+        onOpen: @escaping (BookMetadata) -> Void,
         onMatch: @escaping (BookMetadata) -> Void
     ) {
         self.viewModel = viewModel
@@ -44,8 +40,7 @@ struct ShelfView: View {
         self.showTitle = showTitle
         self.isSelecting = isSelecting
         self._selectedBooks = selectedBooks
-        self._pendingLookup = pendingLookup
-        self._pendingTab = pendingTab
+        self.onOpen = onOpen
         self.onMatch = onMatch
         self._isCollapsed = State(initialValue: !section.isReading)
     }
@@ -115,10 +110,7 @@ struct ShelfView: View {
                             viewModel: viewModel,
                             currentShelf: section.shelf?.name,
                             hideMove: section.isReading,
-                            onSelect: {
-                                MangaStartupTrace.bookSelected(book.id)
-                                selectedBook = book
-                            },
+                            onSelect: { onOpen(book) },
                             onMatch: { onMatch(book) },
                             isSelecting: isSelecting,
                             selectedBooks: $selectedBooks
@@ -126,31 +118,6 @@ struct ShelfView: View {
                     }
                 }
                 .padding(.horizontal)
-            }
-        }
-        .onChange(of: selectedBook) { old, new in
-            if let book = new {
-                readerWindow.present(content: {
-                    ReaderLoader(book: book)
-                        .environment(userConfig)
-                }) {
-                    if selectedBook?.id == book.id {
-                        selectedBook = nil
-                    }
-                }
-            } else if old != nil {
-                viewModel.loadBooks()
-                readerWindow.dismiss()
-            }
-        }
-        .onChange(of: pendingLookup) { _, text in
-            if text != nil && selectedBook != nil {
-                selectedBook = nil
-            }
-        }
-        .onChange(of: pendingTab) { _, tab in
-            if tab != nil && selectedBook != nil {
-                selectedBook = nil
             }
         }
     }
