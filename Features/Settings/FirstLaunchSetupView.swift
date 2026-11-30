@@ -2,86 +2,77 @@ import SwiftUI
 
 struct FirstLaunchSetupView: View {
     let setup: FirstLaunchSetup
-    @State private var token = ""
-    @State private var manager = HttpSyncManager.shared
-    @State private var dictionaries = DictionaryManager.shared
+    let onOpen: (BookMetadata) -> Void
+    @ScaledMetric(relativeTo: .body) private var padding: CGFloat = 24
 
     var body: some View {
         NavigationStack {
-            Form {
-                switch setup.step {
-                case .token:
-                    Section {
-                        Text("Paste a token shared with you to sync your books and reading data. No account is needed.")
-                        SecureField("Bearer token", text: $token)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        Button("Sync now") { setup.useToken(token) }
-                            .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        Button("I don’t have a token") { setup.withoutToken() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Image("BookmarkCatPreview")
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                        .accessibilityLabel("A bookshop cat delivers a bookmark to a bookseller.")
+                    Text("The Bookmark Cat")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Learn to read a manga in Japanese with a three-page story and its own pocket dictionary.")
+                    Label("Tap a speech bubble to reveal Japanese you can copy.", systemImage: "hand.tap")
+                    Label("Tap a word in the revealed text to see its meaning. Swipe to turn the page.", systemImage: "character.book.closed")
+                    Label("To add your own manga, tap + in Books. Choose a folder, ZIP or CBZ containing page images and a .mokuro file. Mokuro supplies the text and its position on each page.", systemImage: "books.vertical")
+                    if let error = setup.errorMessage {
+                        Text("Couldn’t open the sample. \(error)").foregroundStyle(.red)
                     }
-                case .later:
-                    Section {
-                        Text("When you have a token, open Settings → Advanced → HTTP Sync, paste it into Bearer token, then tap Sync now.")
-                        Button("Continue") { setup.finishLater(clearRefusedToken: manager.tokenRejected) }
-                    }
-                case .dictionaries:
-                    Section {
-                        Text("Download JMdict for Japanese–English definitions and Jiten for word frequency, so you can look up words while reading. You can also add dictionaries later in Settings → Dictionaries → Download Recommended Dictionaries.")
-                        if setup.installing {
-                            ProgressView()
-                            Text(dictionaries.currentImport).font(.subheadline)
+                    Button {
+                        Task {
+                            if let book = await setup.openSample() { onOpen(book) }
                         }
-                        if setup.installFailed {
-                            Text(dictionaries.errorMessage.isEmpty
-                                 ? "Could not finish installing the dictionaries. Check your connection and tap Download dictionaries to retry."
-                                 : dictionaries.errorMessage)
-                                .foregroundStyle(.red)
-                        }
-                        Button("Download dictionaries") { setup.downloadDictionaries() }
-                            .disabled(setup.installing)
-                        Button("Skip for now") { setup.skipDictionaries() }
-                            .disabled(setup.installing)
+                    } label: {
+                        HStack {
+                            if setup.isOpening { ProgressView() }
+                            Text(setup.isOpening ? "Opening sample…" : "Read sample manga")
+                        }.frame(maxWidth: .infinity)
                     }
-                    if manager.isSyncing, let progress = manager.progress {
-                        Section("Sync") { HttpSyncProgressView(progress: progress, transfer: manager.transferProgress) }
-                    }
-                case .status:
-                    Section {
-                        if manager.isSyncing, let progress = manager.progress {
-                            HttpSyncProgressView(progress: progress, transfer: manager.transferProgress)
-                        } else if manager.isSyncing { ProgressView() }
-                        if let error = manager.lastError { Text(error).foregroundStyle(.red) }
-                        if let status = manager.lastStatus { Text(status) }
-                        if manager.tokenRejected {
-                            Button("Edit token") { token = ""; setup.editRefusedToken() }
-                        }
-                        Button(manager.isSyncing ? "Continue in background" : "Done") { setup.dismissStatus() }
-                        if manager.isSyncing {
-                            Button("Cancel sync", role: .cancel) { manager.cancelSync(); setup.dismissStatus() }
-                        }
-                    }
-                case .hidden: EmptyView()
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(setup.isOpening)
+                    .accessibilityIdentifier("read-tutorial-manga")
+                    Button("Go to my library") { setup.finish() }
+                        .frame(maxWidth: .infinity)
+                        .disabled(setup.isOpening)
                 }
-                if setup.saveFailed {
-                    Section {
-                        Text("Could not save your setup. Please try again.").foregroundStyle(.red)
-                    }
-                }
+                .labelStyle(.titleAndIcon)
+                .frame(maxWidth: 560)
+                .padding(padding)
+                .frame(maxWidth: .infinity)
             }
-            .navigationTitle(title)
+            .navigationTitle("Welcome to Sui Manga")
             .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled()
     }
+}
 
-    private var title: String {
-        switch setup.step {
-        case .token: "Do you have a sync token?"
-        case .later: "Set up sync later"
-        case .dictionaries: "Add the default dictionaries?"
-        case .status: "Sync"
-        case .hidden: "Welcome"
+struct PrivacyPolicyView: View {
+    var body: some View {
+        List {
+            Section("Your library") {
+                Text("Sui Manga stores your imported books, dictionaries and reading history on this device. The tutorial and its glossary work offline.")
+            }
+            Section("iCloud reading statistics") {
+                Text("If you turn on iCloud in Statistics, reading totals are stored in your private iCloud account and merged across your devices. Records use a hashed book identifier and include dates, time zones, per-installation identifiers, reading time and reading counts. Your book pages, titles, looked-up words and credentials stay out of these records. You can turn off syncing in Statistics.")
+            }
+            Section("Optional services") {
+                Text("When you download dictionaries or play online word audio, the source receives the request. A word audio request includes the word and its reading. Anki receives the fields you choose to export.")
+                Text("If you connect a private library, its books, progress, preferences, reading activity and translation history can sync to the library server at dragos.games. History can include selected text and cropped images. Disconnect in private library settings to remove the token from this device and stop future transfers. Downloaded books remain in your library.")
+                Text("If you enable a translation provider, it receives the selected text or cropped image and your prompt when you request a translation. Provider keys are kept in the device Keychain. You can remove a key in provider settings.")
+            }
+            Section("Usage reporting and diagnostics") {
+                Text("Optional usage reporting sends a random installation identifier, app and device details and aggregate settings and counts to dragos.games. Reports exclude titles and reading text. The server expires inactive installation records and old activity after 400 days. Turn reporting off in Advanced to stop sending and clear the local identifier.")
+                Text("Diagnostics stay on your device unless you share them. Sui Manga does not use advertising or cross-app tracking.")
+            }
         }
+        .navigationTitle("Privacy")
     }
 }

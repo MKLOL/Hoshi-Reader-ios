@@ -133,3 +133,27 @@ final class BookshelfNavigationUITests: XCTestCase {
         attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
 }
+
+extension BookshelfNavigationUITests {
+    @MainActor func testFirstLaunchOpensRealTutorialAndKeepsPrivateControlsHidden() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchEnvironment["HOSHI_UI_TESTING_TUTORIAL"] = "1"
+        app.launchArguments = ["-suiManga.tutorial.completed", "NO", "-firstLaunchSetup.hasLaunched", "NO"]
+        app.launch()
+        let start = app.buttons["read-tutorial-manga"]
+        XCTAssertTrue(start.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(app.secureTextFields.firstMatch.exists)
+        if !start.isHittable { app.swipeUp() }
+        start.tap()
+        let back = app.buttons["manga-back"]
+        XCTAssertTrue(back.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertFalse(app.buttons["manga-screenshot-button"].exists)
+        capture(app, "sui-manga-tutorial-reader")
+        back.tap()
+        XCTAssertTrue(app.buttons["bookshelf-add-manga"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.tabBars.buttons["Podcasts"].exists)
+        XCTAssertFalse(app.tabBars.buttons["News"].exists)
+        XCTAssertFalse(app.buttons["Sync now"].exists)
+    }
+}

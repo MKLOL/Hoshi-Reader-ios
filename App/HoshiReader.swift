@@ -14,15 +14,14 @@ import WebKit
 struct HoshiReaderApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @Environment(\.scenePhase) private var scenePhase
-    // Capture first-use evidence before migration and dictionary startup create their folders.
-    @State private var firstLaunchSetup = FirstLaunchSetup()
+    @State private var firstLaunchSetup = FirstLaunchSetup.shared
     @State private var userConfig = UserConfig()
     @State private var pendingImportURL: URL?
-    @State private var pendingRemoteImportURL: URL?
     @State private var pendingLookup: String?
     @State private var pendingTab: Int?
 
-    @State private var pendingNewsURL: String?
+    @State private var pendingTutorialBook: BookMetadata?
+    @State private var sampleAfterWelcome: BookMetadata?
     private var shortcutHandler = ShortcutHandler.shared
     
     init() {
@@ -57,7 +56,6 @@ struct HoshiReaderApp: App {
             HttpSyncSettingsStore.shared.baseURL = url
             HttpSyncSettingsStore.shared.token = token
         }
-        OfflineLlmLaunchSelfTest.startIfRequested()
         #endif
     }
     
@@ -84,6 +82,7 @@ struct HoshiReaderApp: App {
                 #endif
             }
             .environment(userConfig)
+            .environment(\.openURL, OpenURLAction { _ in .discarded })
             .preferredColorScheme(userConfig.theme == .custom ? userConfig.uiTheme.colorScheme : (userConfig.theme == .sepia && userConfig.sepiaInvertInDark ? nil : userConfig.theme.colorScheme))
             .onChange(of: scenePhase, initial: true) { _, phase in
                 switch phase {
@@ -96,8 +95,10 @@ struct HoshiReaderApp: App {
                     LocalFileServer.shared.setAudioServer(enabled: userConfig.enableLocalAudio)
                     HttpSyncManager.shared.resumePolling()
                     Task { await HttpStatisticsLane.shared.refresh() }
+                    ICloudReadingStatistics.shared.onForeground()
                     AnonymousStatsReporter.shared.onForeground()
                 case .background:
+                    ICloudReadingStatistics.shared.onBackground()
                     HttpSyncManager.shared.suspendPolling()
                     Task {
                         async let bookmarks: Void = HttpSyncManager.shared.flushBookmarkSync()
@@ -132,15 +133,24 @@ struct HoshiReaderApp: App {
     private var bookshelf: some View {
         BookshelfView(
                 pendingImportURL: $pendingImportURL,
-                pendingRemoteImportURL: $pendingRemoteImportURL,
                 pendingLookup: $pendingLookup,
                 pendingTab: $pendingTab,
-                pendingNewsURL: $pendingNewsURL
+                pendingTutorialBook: $pendingTutorialBook
             )
             .sheet(isPresented: Binding(
-                get: { firstLaunchSetup.step != .hidden && !HoshiAutomation.isTesting },
-                set: { _ in }
-            )) { FirstLaunchSetupView(setup: firstLaunchSetup) }
+                get: { firstLaunchSetup.isPresented && (!HoshiAutomation.isTesting || HoshiAutomation.fixtureEnvironment["HOSHI_UI_TESTING_TUTORIAL"] == "1") },
+                set: { if !$0 { firstLaunchSetup.finish() } }
+            ), onDismiss: {
+                // ReaderWindow presents from the frontmost controller. Wait for UIKit to finish
+                // dismissing welcome so the tutorial reader is owned by the bookshelf.
+                pendingTutorialBook = sampleAfterWelcome
+                sampleAfterWelcome = nil
+            }) {
+                FirstLaunchSetupView(setup: firstLaunchSetup) { book in
+                    sampleAfterWelcome = book
+                    firstLaunchSetup.finish()
+                }
+            }
     }
 
     private func handleURL(_ url: URL) {
@@ -157,17 +167,8 @@ struct HoshiReaderApp: App {
                 let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
                 pendingLookup = components?.queryItems?.first(where: { $0.name == "text" })?.value ?? ""
             } else if url.host == "podcasts" {
-                if PodcastStore.shared.enabled { pendingTab = 4 }
-            } else if url.host == "news" {
-                pendingTab = 3
-            } else if url.host == "save-article", let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                      let article = components.queryItems?.first(where: { $0.name == "url" })?.value,
-                      let articleURL = NewsSharedUrl.extract(article) {
-                pendingNewsURL = articleURL
-            } else if url.host == "open", let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                      let urlString = components.queryItems?.first(where: { $0.name == "url" })?.value,
-                      let remoteURL = URL(string: urlString) {
-                pendingRemoteImportURL = remoteURL
+                if HttpSyncSettingsStore.shared.isConfigured && PodcastStore.shared.enabled { pendingTab = 4 }
+
             }
         } else if url.isFileURL {
             pendingImportURL = url
@@ -193,11 +194,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         return config
     }
 
-    /// The system relaunched us (or woke a suspended app) to deliver events for a background
-    /// `URLSession` — namely the on-device model download (see `ModelDownloadManager`). Hand the
-    /// completion handler to the manager, which recreates the session under the same identifier so
-    /// the delegate receives the queued events, then calls this handler once they've all been
-    /// delivered (`urlSessionDidFinishEvents`). Called on the main thread by UIKit.
     func application(_ application: UIApplication,
                      handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
@@ -213,9 +209,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             HttpSyncBackgroundDownloads.shared.restore()
             return
         }
-        ModelDownloadManager.shared.setBackgroundCompletionHandler(
-            completionHandler, forIdentifier: identifier
-        )
+        completionHandler()
     }
 }
 
@@ -241,190 +235,6 @@ class WebViewPreloader {
         DispatchQueue.main.async { MangaWebViewPreloader.shared.discardIdle() }
     }
 }
-
-#if DEBUG
-private enum OfflineLlmLaunchSelfTest {
-    @MainActor
-    static func startIfRequested() {
-        let environment = ProcessInfo.processInfo.environment
-        guard environment["HOSHI_LLM_SELFTEST"] == "1" else { return }
-        let text = environment["HOSHI_LLM_SELFTEST_TEXT"] ?? "これは何？"
-        let secondText = environment["HOSHI_LLM_SELFTEST_TEXT_2"] ?? "待って、これは何？"
-
-        Task { @MainActor in
-            let started = Date()
-            try? FileManager.default.removeItem(at: logFileURL)
-            log("HOSHI_LLM_SELFTEST starting")
-            do {
-                let downloadedIds = ModelDownloadManager.shared.downloadedModelIds()
-                log("HOSHI_LLM_SELFTEST downloaded=\(downloadedIds.joined(separator: ","))")
-                guard let modelId = downloadedIds.first(where: { $0.contains("qwen3.5-2b") })
-                    ?? downloadedIds.first else {
-                    log("HOSHI_LLM_SELFTEST failed no-downloaded-model")
-                    return
-                }
-                log("HOSHI_LLM_SELFTEST selected model=\(modelId)")
-                OfflineTranslationSettingsStore.shared.selectedModelId = modelId
-                let privateThinkingEnabled = environment["HOSHI_LLM_SELFTEST_PRIVATE_THINKING"] != "0"
-                OfflineTranslationSettingsStore.shared.usePrivateThinking = privateThinkingEnabled
-                log("HOSHI_LLM_SELFTEST privateThinking=\(privateThinkingEnabled)")
-                var summaries: [String] = []
-                for (index, sample) in [text, secondText].enumerated() {
-                    let runNumber = index + 1
-                    log("HOSHI_LLM_SELFTEST run=\(runNumber) begin text=\(sample)")
-                    let progressTask = Task { @MainActor in
-                        while !Task.isCancelled {
-                            try? await Task.sleep(nanoseconds: 5_000_000_000)
-                            let status = String(describing: OfflineLlmManager.shared.status)
-                            if let progress = OfflineLlmManager.shared.generationProgress {
-                                let preview = String(progress.partialText.prefix(160))
-                                    .replacingOccurrences(of: "\n", with: "\\n")
-                                log(
-                                    "HOSHI_LLM_SELFTEST run=\(runNumber) progress "
-                                    + "status=\(status) answerTokens=\(progress.tokens) "
-                                    + "thinkingTokens=\(progress.thinkingTokens) "
-                                    + String(format: "tps=%.2f", progress.tokensPerSecond)
-                                    + " text=\(preview)"
-                                )
-                            } else {
-                                log("HOSHI_LLM_SELFTEST run=\(runNumber) progress status=\(status) tokens=nil")
-                            }
-                        }
-                    }
-                    let result: OfflineLlmManager.Result
-                    do {
-                        result = try await OfflineLlmManager.shared.translate(
-                            instruction: AiChatDefaults.prompt,
-                            japaneseText: sample
-                        )
-                    } catch {
-                        progressTask.cancel()
-                        throw error
-                    }
-                    progressTask.cancel()
-                    let lowercased = result.text.lowercased()
-                    let leakedThinking = [
-                        "<think",
-                        "</think",
-                        "<thinking",
-                        "</thinking",
-                        "analysis:",
-                        "reasoning:",
-                        "thinking process",
-                        "chain of thought",
-                        "chain-of-thought",
-                        "draft translation",
-                        "draft breakdown",
-                        "draft answer",
-                        "let's check",
-                        "let me check",
-                        "looking at the comma",
-                        "checking the"
-                    ]
-                        .contains { lowercased.contains($0) }
-                    let elapsed = Date().timeIntervalSince(started)
-                    let preview = String(result.text.prefix(360))
-                        .replacingOccurrences(of: "\n", with: "\\n")
-                    log(
-                        "HOSHI_LLM_SELFTEST run=\(runNumber) complete "
-                        + "model=\(result.modelId) answerTokens=\(result.approxTokens) "
-                        + "thinkingTokens=\(result.thinkingTokens) "
-                        + String(format: "elapsed=%.2f", elapsed)
-                        + " text=\(preview)"
-                    )
-                    if leakedThinking {
-                        log(
-                            "HOSHI_LLM_SELFTEST failed leaked-thinking run=\(runNumber) "
-                            + "model=\(result.modelId) answerTokens=\(result.approxTokens) "
-                            + "thinkingTokens=\(result.thinkingTokens) "
-                            + String(format: "elapsed=%.2f", elapsed)
-                            + " text=\(preview)"
-                        )
-                        return
-                    }
-                    if firstAnswerLineLooksNonEnglish(result.text) {
-                        log(
-                            "HOSHI_LLM_SELFTEST failed non-english-translation run=\(runNumber) "
-                            + "model=\(result.modelId) answerTokens=\(result.approxTokens) "
-                            + "thinkingTokens=\(result.thinkingTokens) "
-                            + String(format: "elapsed=%.2f", elapsed)
-                            + " text=\(preview)"
-                        )
-                        return
-                    }
-                    if privateThinkingEnabled && result.thinkingTokens <= 0 {
-                        log(
-                            "HOSHI_LLM_SELFTEST failed missing-hidden-thinking run=\(runNumber) "
-                            + "model=\(result.modelId) answerTokens=\(result.approxTokens) "
-                            + "thinkingTokens=\(result.thinkingTokens) "
-                            + String(format: "elapsed=%.2f", elapsed)
-                            + " text=\(preview)"
-                        )
-                        return
-                    }
-                    if result.thinkingTokens > OfflineLlmManager.debugThinkingTokenBudget {
-                        log(
-                            "HOSHI_LLM_SELFTEST failed thinking-budget-exceeded run=\(runNumber) "
-                            + "model=\(result.modelId) answerTokens=\(result.approxTokens) "
-                            + "thinkingTokens=\(result.thinkingTokens) "
-                            + "budget=\(OfflineLlmManager.debugThinkingTokenBudget) "
-                            + String(format: "elapsed=%.2f", elapsed)
-                            + " text=\(preview)"
-                        )
-                        return
-                    }
-                    summaries.append(
-                        "run\(runNumber){model=\(result.modelId),answerTokens=\(result.approxTokens),"
-                        + "thinkingTokens=\(result.thinkingTokens),text=\(preview)}"
-                    )
-                }
-                let elapsed = Date().timeIntervalSince(started)
-                log(
-                    "HOSHI_LLM_SELFTEST success runs=\(summaries.count) "
-                    + String(format: "elapsed=%.2f leakedThinking=false", elapsed)
-                    + " " + summaries.joined(separator: " ")
-                )
-            } catch {
-                log("HOSHI_LLM_SELFTEST failed \(error.localizedDescription)")
-            }
-        }
-    }
-
-    private static func firstAnswerLineLooksNonEnglish(_ text: String) -> Bool {
-        guard let firstLine = text.split(separator: "\n")
-            .map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
-            .first(where: { !$0.isEmpty }) else {
-            return false
-        }
-        let scalars = firstLine.unicodeScalars
-        let hasCJK = scalars.contains { scalar in
-            (0x3040...0x30FF).contains(Int(scalar.value)) ||
-            (0x3400...0x9FFF).contains(Int(scalar.value)) ||
-            (0xF900...0xFAFF).contains(Int(scalar.value))
-        }
-        return hasCJK
-    }
-
-    private static func log(_ message: String) {
-        let line = message + "\n"
-        guard let data = line.data(using: .utf8) else { return }
-        FileHandle.standardError.write(data)
-        if FileManager.default.fileExists(atPath: logFileURL.path) {
-            if let handle = try? FileHandle(forWritingTo: logFileURL) {
-                _ = try? handle.seekToEnd()
-                try? handle.write(contentsOf: data)
-                try? handle.close()
-            }
-        } else {
-            try? data.write(to: logFileURL, options: .atomic)
-        }
-    }
-
-    private static var logFileURL: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("HoshiLlmSelfTest.log")
-    }
-}
-#endif
 
 #if DEBUG
 /// Generated only inside an explicitly requested UI-test process. Each launch resets this one

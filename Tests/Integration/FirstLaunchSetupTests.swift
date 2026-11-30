@@ -1,91 +1,58 @@
 import XCTest
+import UIKit
 import CHoshiDicts
 import CxxStdlib
 @testable import Hoshi_Reader
 
 nonisolated final class FirstLaunchSetupTests: XCTestCase {
-    func testNewReturningAndRestoredInstallSeeds() {
-        XCTAssertEqual(FirstLaunchState.seed(fresh: true, restored: false, hasToken: false, hasTermDictionary: false),
-                       .init(tokenCompleted: false, dictionariesCompleted: false))
-        XCTAssertEqual(FirstLaunchState.seed(fresh: false, restored: false, hasToken: false, hasTermDictionary: false),
-                       .init(tokenCompleted: true, dictionariesCompleted: true))
-        XCTAssertEqual(FirstLaunchState.seed(fresh: false, restored: true, hasToken: false, hasTermDictionary: true),
-                       .init(tokenCompleted: false, dictionariesCompleted: true))
-        XCTAssertEqual(FirstLaunchState.seed(fresh: false, restored: true, hasToken: true, hasTermDictionary: false),
-                       .init(tokenCompleted: true, dictionariesCompleted: false))
-    }
-
-    @MainActor func testSkippingBothStepsSurvivesRelaunch() throws {
-        try withSetup { defaults, directory in
-            @MainActor func launch() -> FirstLaunchSetup {
-                FirstLaunchSetup(defaults: defaults, directory: directory, priorUse: false,
-                    hasToken: { false }, hasTermDictionary: { false }, saveToken: { _ in XCTFail("No token requested"); return false },
-                    startSync: { XCTFail("No sync requested") }, install: { _ in XCTFail("No download requested") })
-            }
-            let setup = launch()
-            XCTAssertEqual(setup.step, .token)
-            setup.withoutToken()
-            XCTAssertEqual(setup.step, .later)
-            setup.finishLater()
-            XCTAssertEqual(setup.step, .dictionaries)
-            setup.skipDictionaries()
-            XCTAssertEqual(setup.step, .hidden)
-            XCTAssertEqual(launch().step, .hidden)
+    @MainActor func testWelcomeCanBeSkippedAndReopened() throws {
+        try withSetup { defaults, _ in
+            let setup = FirstLaunchSetup(defaults: defaults)
+            XCTAssertTrue(setup.isPresented)
+            setup.finish()
+            let nextLaunch = FirstLaunchSetup(defaults: defaults)
+            XCTAssertFalse(nextLaunch.isPresented)
+            nextLaunch.showTutorial()
+            XCTAssertTrue(nextLaunch.isPresented)
         }
     }
 
-    @MainActor func testTokenIsSavedBeforeSyncAndDictionaryRetryStaysInSetup() throws {
-        try withSetup { defaults, directory in
-            var saved = ""
-            var syncs = 0
-            var completion: (@MainActor (Bool) -> Void)?
-            let setup = FirstLaunchSetup(defaults: defaults, directory: directory, priorUse: false,
-                hasToken: { !saved.isEmpty }, hasTermDictionary: { false }, saveToken: { saved = $0; return true },
-                startSync: { XCTAssertEqual(saved, "token"); syncs += 1 }, install: { completion = $0 })
-            setup.useToken("  token\n")
-            XCTAssertEqual(syncs, 1)
-            XCTAssertEqual(setup.step, .dictionaries)
-            setup.downloadDictionaries()
-            XCTAssertTrue(setup.installing)
-            setup.skipDictionaries()
-            XCTAssertEqual(setup.step, .dictionaries)
-            completion?(false)
-            XCTAssertTrue(setup.installFailed)
-            setup.downloadDictionaries()
-            completion?(true)
-            XCTAssertEqual(setup.step, .status)
-            setup.dismissStatus()
-            XCTAssertEqual(setup.step, .hidden)
-            let relaunched = FirstLaunchSetup(defaults: defaults, directory: directory, priorUse: false,
-                hasToken: { true }, hasTermDictionary: { true }, startSync: { XCTFail("Must not sync again") })
-            XCTAssertEqual(relaunched.step, .hidden)
+    @MainActor func testLegacyReaderCanReplayWithoutInterruptingFirstLaunch() throws {
+        try withSetup { defaults, _ in
+            defaults.set(true, forKey: "firstLaunchSetup.hasLaunched")
+            let setup = FirstLaunchSetup(defaults: defaults)
+            XCTAssertFalse(setup.isPresented)
+            setup.showTutorial()
+            XCTAssertTrue(setup.isPresented)
         }
     }
 
-    @MainActor func testFailedCredentialSaveDoesNotCompleteOrStartSync() throws {
-        try withSetup { defaults, directory in
-            let setup = FirstLaunchSetup(defaults: defaults, directory: directory, priorUse: false,
-                hasToken: { false }, hasTermDictionary: { false }, saveToken: { _ in false },
-                startSync: { XCTFail("Credentials were not saved") })
-            setup.useToken("token")
-            XCTAssertEqual(setup.step, .token)
-            XCTAssertTrue(setup.saveFailed)
+    @MainActor func testBundledTutorialImportsThreeSelectablePagesAndOfflineGlossary() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let books = directory.appendingPathComponent("Books", isDirectory: true)
+        let dictionaries = directory.appendingPathComponent("Term", isDirectory: true)
+        try FileManager.default.createDirectory(at: books, withIntermediateDirectories: true)
+        let manga = try XCTUnwrap(NSDataAsset(name: "BookmarkCat")?.data)
+        let glossary = try XCTUnwrap(NSDataAsset(name: "BookmarkCatGlossary")?.data)
+        let book = try await TutorialManga.install(manga: manga, glossary: glossary, books: books, dictionaries: dictionaries)
+        let folder = try XCTUnwrap(book.folder)
+        let bookRoot = books.appendingPathComponent(folder)
+        let raw = try JSONDecoder().decode(RawMokuro.self, from: Data(contentsOf: bookRoot.appendingPathComponent(FileNames.mokuro)))
+        XCTAssertEqual(raw.pages.count, 3)
+        for page in raw.pages {
+            XCTAssertFalse(page.blocks.isEmpty)
+            XCTAssertFalse(page.blocks.flatMap(\.lines).joined().isEmpty)
+            XCTAssertNotNil(UIImage(contentsOfFile: bookRoot.appendingPathComponent(page.imgPath).path))
         }
-    }
-
-    @MainActor func testRestoredInstallOffersOnlyMissingSteps() throws {
-        try withSetup { defaults, directory in
-            let first = FirstLaunchSetup(defaults: defaults, directory: directory, priorUse: true,
-                hasToken: { false }, hasTermDictionary: { false })
-            XCTAssertEqual(first.step, .hidden)
-            try FileManager.default.removeItem(at: directory)
-            let restored = FirstLaunchSetup(defaults: defaults, directory: directory, priorUse: true,
-                hasToken: { false }, hasTermDictionary: { true })
-            XCTAssertEqual(restored.step, .token)
-            restored.withoutToken()
-            restored.finishLater()
-            XCTAssertEqual(restored.step, .hidden)
-        }
+        let glossaryFolder = dictionaries.appendingPathComponent(TutorialManga.glossaryTitle)
+        XCTAssertTrue(DictionaryDownloads.isImportedDictionary(at: glossaryFolder))
+        var query = DictionaryQuery()
+        query.add_term_dict(std.string(glossaryFolder.path(percentEncoded: false)))
+        XCTAssertFalse(Array(query.query(std.string("しおり"))).isEmpty)
+        let replay = try await TutorialManga.install(manga: manga, glossary: glossary, books: books, dictionaries: dictionaries)
+        XCTAssertEqual(replay.folder, book.folder)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: books.path), [folder])
     }
 
     @MainActor private func withSetup(_ test: @MainActor (UserDefaults, URL) throws -> Void) throws {

@@ -688,17 +688,18 @@ struct MangaReaderView: View {
 
     private var topBar: some View {
         HStack(alignment: .top) {
-            CircleButton(systemName: "chevron.left")
-                // A soft dark scrim keeps the floating glass button legible over the
-                // full-bleed page art (white-on-white otherwise).
-                .background(Circle().fill(.black.opacity(0.28)).padding(6))
-                .contentShape(Circle())
-                .accessibilityIdentifier("manga-back")
-                .onTapGesture {
-                    model.flushPendingBookmark()
-                    model.persistStatistics()
-                    dismissReader?()
-                }
+            Button {
+                model.flushPendingBookmark()
+                model.persistStatistics()
+                dismissReader?()
+            } label: {
+                CircleButton(systemName: "chevron.left")
+                    .background(Circle().fill(.black.opacity(0.28)).padding(6))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Back to library")
+            .accessibilityIdentifier("manga-back")
 
             Spacer()
             // No book title in the manga top bar: with the full-bleed page it sat directly on
