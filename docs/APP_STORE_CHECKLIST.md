@@ -27,7 +27,7 @@ Updated November 30, 2026. The app targets iPhone and iPad on iOS 18 and later. 
 
 ### Reviewer walkthrough
 
-1. On a clean install, choose **Read sample manga**. Tap the Japanese text on the first page and use Copy. Turn to page two, reveal the speech bubble, then tap **しおり** to look it up. The sample works offline. To revisit it, open **Settings → Reader tutorial**.
+1. On a clean install, choose **Read sample manga**. Tap the Japanese text on the first page and use Copy. Swipe right to page two, reveal the speech bubble, then tap **しおり** to look it up. The sample works offline. To revisit it, open **Settings → Reader tutorial**.
 2. For private features, open **Settings → About**, press and hold **Version**, then choose **Private library**. Enter the dedicated review token and tap **Connect**. Authorized users can sync their library and access Podcasts when enabled. Disconnect to return to the public navigation.
 3. In the same private settings, **Translation provider** accepts a provider key and explains the sharing permission. Set up reviewer access for any submitted cloud functionality. The public sample works without this key.
 4. Open **Statistics** from the Books toolbar and enable the iCloud option to sync reading counters under the device’s Apple Account. This feature is independent of the private library and cloud translation.

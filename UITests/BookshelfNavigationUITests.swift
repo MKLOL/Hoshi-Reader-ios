@@ -150,6 +150,15 @@ extension BookshelfNavigationUITests {
         XCTAssertTrue(back.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertFalse(app.buttons["manga-screenshot-button"].exists)
         capture(app, "sui-manga-tutorial-reader")
+        let greeting = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "おはよう")).firstMatch
+        XCTAssertTrue(greeting.waitForExistence(timeout: 10), app.debugDescription)
+        greeting.tap()
+        let copy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy bubble text")).firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        copy.tap()
+        app.webViews.firstMatch.swipeRight()
+        let bookmark = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "しおり")).firstMatch
+        XCTAssertTrue(bookmark.waitForExistence(timeout: 10), app.debugDescription)
         back.tap()
         XCTAssertTrue(app.buttons["bookshelf-add-manga"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.tabBars.buttons["Podcasts"].exists)

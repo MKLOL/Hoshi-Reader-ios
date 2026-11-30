@@ -19,7 +19,7 @@ struct FirstLaunchSetupView: View {
                         .accessibilityAddTraits(.isHeader)
                     Text("Learn to read a manga in Japanese with a three-page story and its own pocket dictionary.")
                     Label("Tap a speech bubble to reveal Japanese you can copy.", systemImage: "hand.tap")
-                    Label("Tap a word in the revealed text to see its meaning. Swipe to turn the page.", systemImage: "character.book.closed")
+                    Label("Tap a word in the revealed text to see its meaning. Swipe right for the next page.", systemImage: "character.book.closed")
                     Label("To add your own manga, tap + in Books. Choose a folder, ZIP or CBZ containing page images and a .mokuro file. Mokuro supplies the text and its position on each page.", systemImage: "books.vertical")
                     if let error = setup.errorMessage {
                         Text("Couldn’t open the sample. \(error)").foregroundStyle(.red)
