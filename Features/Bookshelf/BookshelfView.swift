@@ -227,7 +227,11 @@ struct BookshelfView: View {
         // retain their normal dimensions and presentations.
         .environment(\.horizontalSizeClass, UIDevice.current.userInterfaceIdiom == .pad ? .compact : contentSizeClass)
         .task { await privateLibrary.restoreLegacyAccess() }
-        .onChange(of: privateLibrary.currentConfig(), initial: true) { _, config in
+        .onChange(of: privateLibrary.currentConfig(), initial: true) { old, config in
+            if old != config {
+                HttpSyncBackgroundDownloads.shared.restore()
+                if old.isConfigured { HttpSyncManager.shared.cancelSync() }
+            }
             HttpSyncCloudBooks.shared.activateScope(config: config)
             if config.isConfigured { HttpSyncManager.shared.syncInBackground() }
         }

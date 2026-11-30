@@ -91,9 +91,14 @@ final class HttpSyncSettingsStore {
         get {
             _ = tokenRevision
             if let cachedToken { return cachedToken }
-            let stored = Keychain.get(credentialKey) ?? ""
-            cachedToken = stored
-            return stored
+            do {
+                let stored = try Keychain.read(credentialKey) ?? ""
+                cachedToken = stored
+                return stored
+            } catch {
+                // A background launch before the first unlock must not cache a signed-out state.
+                return ""
+            }
         }
         set {
             let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -135,8 +140,11 @@ final class HttpSyncSettingsStore {
     }
 
     func disconnect() throws {
+        let generation = connectionGeneration
         token = ""
         guard token.isEmpty else { throw HttpSyncError("Could not remove the token from the Keychain.") }
+        // Also invalidate a still-verifying first connection that has no saved token yet.
+        if generation == connectionGeneration { connectionGeneration &+= 1 }
         defaults.set(true, forKey: Keys.legacyRetired)
     }
 
@@ -152,12 +160,28 @@ final class HttpSyncSettingsStore {
         let podcasts = root.appendingPathComponent("Podcasts/\(scope)")
         let knownHostedAccount = FileManager.default.fileExists(atPath: podcasts.path) || FileManager.default.fileExists(atPath: catalogue.path)
         guard Self.canMigrateLegacyToken(savedURL: oldHost, hostedAccountEvidence: knownHostedAccount) else { return }
-        try? await connect(old)
+        do {
+            try await connect(old)
+        } catch let failure as PodcastHTTPError where failure.status == 401 {
+            defaults.set(true, forKey: Keys.legacyRetired)
+        } catch {
+            // Connectivity failures leave migration available on the next launch.
+        }
     }
 
     nonisolated static func canMigrateLegacyToken(savedURL: String?, hostedAccountEvidence: Bool) -> Bool {
-        if let savedURL { return normalizeBaseURL(savedURL) == defaultBaseURL }
-        return hostedAccountEvidence
+        guard let savedURL else { return hostedAccountEvidence }
+        guard let url = URLComponents(string: normalizeBaseURL(savedURL)),
+              url.scheme?.lowercased() == "https", url.host?.lowercased() == "dragos.games",
+              url.port == nil || url.port == 443, url.user == nil, url.password == nil,
+              url.query == nil, url.fragment == nil else { return false }
+        return url.percentEncodedPath == "/api/book_sync"
+    }
+
+    /// A denial arriving after an account switch must never sign out the new session.
+    func rejectIfUnauthorized(_ status: Int?, for request: HttpSyncConfig) {
+        guard status == 401, currentConfig() == request else { return }
+        try? disconnect()
     }
 
     /// Snapshot of the connection parameters for handing to a transport off the main actor.

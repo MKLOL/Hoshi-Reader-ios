@@ -22,7 +22,7 @@ struct PopupCardsView: View {
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
-                if AiChatSettingsStore.shared.canTranslate {
+                if AiChatSettingsStore.shared.showsReaderTranslationControls {
                     Picker("Card", selection: $dictionary) {
                         Text("Dictionary").tag(true)
                         Text("Translation").tag(false)

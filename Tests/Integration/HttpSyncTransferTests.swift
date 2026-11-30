@@ -28,6 +28,10 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
         try record.saveResumeData(Data("opaque native checkpoint".utf8))
         let restored = try XCTUnwrap(HttpSyncDownloadRecord(description: record.description))
         XCTAssertEqual(restored, record)
+        XCTAssertTrue(record.belongs(to: HttpSyncConfig(baseURL: "https://example.com", token: "first")))
+        XCTAssertFalse(record.belongs(to: HttpSyncConfig(baseURL: "https://example.com", token: "rotated")))
+        XCTAssertFalse(record.belongs(to: HttpSyncConfig(baseURL: "https://other.example", token: "first")))
+        XCTAssertFalse(record.belongs(to: HttpSyncConfig(baseURL: "https://example.com", token: "")))
         let reordered = try JSONSerialization.data(withJSONObject: ["destination": destination.absoluteString,
             "identity": record.identity, "url": record.url], options: [.sortedKeys])
         XCTAssertTrue(record.matches(description: String(decoding: reordered, as: UTF8.self)),
@@ -76,6 +80,10 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
     func testOnlyKnownHostedLegacyTokensCanMigrate() {
         let hosted = HttpSyncSettingsStore.defaultBaseURL
         XCTAssertTrue(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: hosted + "/", hostedAccountEvidence: false))
+        XCTAssertTrue(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: " HTTPS://DRAGOS.GAMES:443/api/book_sync/ ", hostedAccountEvidence: false))
+        for invalid in ["http://dragos.games/api/book_sync", hosted + "&other", hosted + "?proxy=1", "https://dragos.games:123/api/book_sync", "https://other@dragos.games/api/book_sync"] {
+            XCTAssertFalse(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: invalid, hostedAccountEvidence: true))
+        }
         XCTAssertTrue(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: nil, hostedAccountEvidence: true))
         XCTAssertFalse(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: nil, hostedAccountEvidence: false))
         XCTAssertFalse(HttpSyncSettingsStore.canMigrateLegacyToken(savedURL: "", hostedAccountEvidence: false))
@@ -95,12 +103,26 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
         } catch {
             XCTAssertFalse(store.isConfigured)
         }
+        do {
+            try await store.connect("interrupted") { _ in try store.disconnect() }
+            XCTFail("A late verification must not reactivate a disconnected account")
+        } catch is CancellationError {
+            XCTAssertFalse(store.isConfigured)
+        }
         try await store.connect(" accepted ") { candidate in
             XCTAssertEqual(candidate.token, "accepted")
             XCTAssertFalse(store.isConfigured)
         }
         XCTAssertTrue(store.isConfigured)
         XCTAssertEqual(store.token, "accepted")
+        let previous = store.currentConfig()
+        try await store.connect("replacement") { _ in }
+        store.rejectIfUnauthorized(401, for: previous)
+        store.rejectIfUnauthorized(503, for: store.currentConfig())
+        XCTAssertEqual(store.token, "replacement")
+        store.rejectIfUnauthorized(401, for: store.currentConfig())
+        XCTAssertFalse(store.isConfigured)
+        try await store.connect("again") { _ in }
         try store.disconnect()
         XCTAssertFalse(store.isConfigured)
     }
@@ -210,7 +232,7 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
     // Uses the production background URLSession, its delegate and Foundation's real opaque
     // resume checkpoint, against the same HTTP server as the cross-platform integration suite.
     @MainActor func testNativeBackgroundDownloadCancelsResumesAndPreservesExactBytes() async throws {
-        let (base, token) = try environment()
+        let (base, token) = try await connectToFixture()
         let data = Data((0..<(2 * 1024 * 1024)).map { UInt8(truncatingIfNeeded: $0) })
         let key = "tests/transfer-\(UUID()).zip"
         let client = HttpSyncKvClient(baseURL: base, bearerToken: token)
@@ -240,7 +262,7 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
         XCTAssertTrue(requests.contains { ($0["path"] as? String) == "/v1/kv/" + key && ($0["range"] as? String)?.hasPrefix("bytes=") == true }, "resume must request remaining HTTP bytes")
     }
     @MainActor func testTruncatedBackgroundDownloadRecoversWithoutInstallingPartialData() async throws {
-        let (base, token) = try environment()
+        let (base, token) = try await connectToFixture()
         let client = HttpSyncKvClient(baseURL: base, bearerToken: token)
         let data = Data(repeating: 37, count: 512 * 1024), key = "tests/retry-\(UUID()).zip"
         _ = try await client.put(key: key, contentType: "application/zip", body: data)
@@ -251,7 +273,7 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: target), data)
     }
     @MainActor func testRateLimitedBackgroundDownloadUsesTheSharedRetryGate() async throws {
-        let (base, token) = try environment()
+        let (base, token) = try await connectToFixture()
         let client = HttpSyncKvClient(baseURL: base, bearerToken: token)
         let key = "tests/limited-" + UUID().uuidString, body = Data("whole archive".utf8)
         _ = try await client.put(key: key, contentType: "application/zip", body: body)
@@ -264,7 +286,7 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
         XCTAssertEqual(attempts.compactMap { $0["status"] as? Int }, [429, 200])
     }
     @MainActor func testCompletedBackgroundArchiveSurvivesReconcileRestartWithoutAnotherDownload() async throws {
-        let (base, token) = try environment()
+        let (base, token) = try await connectToFixture()
         let corpusPath = try XCTUnwrap(ProcessInfo.processInfo.environment["HOSHI_SYNC_CORPUS"])
         let corpus = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: corpusPath))) as! [String: Any]
         let entries = corpus["entries"] as! [[String: Any]]
@@ -302,11 +324,22 @@ nonisolated final class HttpSyncTransferTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: book.appendingPathComponent("bookmark.json"), encoding: .utf8), "bookmark")
         XCTAssertEqual(try String(contentsOf: book.appendingPathComponent("page.txt"), encoding: .utf8), "new page")
     }
-    private func environment() throws -> (String, String) {
+    @MainActor private func connectToFixture() async throws -> (String, String) {
         let env = ProcessInfo.processInfo.environment
         guard let base = env["HOSHI_KV_BASE_URL"], let token = env["HOSHI_KV_TOKEN"] else {
             throw XCTSkip("Run through Tests/Regression/test_sync_integration.py with the real HTTP server")
         }
+        // Native background sessions belong to the currently authenticated private library.
+        // Initialize that session just as a reader connecting to the fixture would.
+        let settings = HttpSyncSettingsStore.shared
+        let previousURL = settings.baseURL
+        settings.baseURL = base
+        let previousFixtureToken = settings.token
+        addTeardownBlock { @MainActor in
+            settings.token = previousFixtureToken
+            settings.baseURL = previousURL
+        }
+        try await settings.connect(token)
         return (base, token)
     }
     private func control(base: String, token: String, path: String, body: [String: Any]) async throws {

@@ -240,7 +240,7 @@ nonisolated final class HttpSyncKvClient: HttpSyncKvTransport, @unchecked Sendab
         config.waitsForConnectivity = false
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        return URLSession(configuration: config)
+        return URLSession(configuration: config, delegate: PrivateLibraryRequestDelegate(), delegateQueue: nil)
     }()
 
     /// Android sends parts up to 64 MiB so each request stays under Cloudflare's ~100 MB cap, and
@@ -548,7 +548,7 @@ nonisolated final class HttpSyncKvClient: HttpSyncKvTransport, @unchecked Sendab
                     var bodyless = request
                     bodyless.httpBody = nil
                     result = try await session.upload(for: bodyless, from: uploadBody,
-                        delegate: progress.map(HttpSyncUploadProgressDelegate.init))
+                        delegate: progress.map { PrivateLibraryRequestDelegate(progress: $0) })
                 } else {
                     result = try await session.data(for: request)
                 }
@@ -573,7 +573,7 @@ nonisolated final class HttpSyncKvClient: HttpSyncKvTransport, @unchecked Sendab
                 try Task.checkCancellation()
                 try await Self.requestGate.wait()
                 let result = try await session.upload(for: request, fromFile: fileURL,
-                    delegate: HttpSyncUploadProgressDelegate(progress))
+                    delegate: PrivateLibraryRequestDelegate(progress: progress))
                 if shouldRetryRateLimit(response: result.1, attempt: attempt) {
                     try await waitForRateLimit(response: result.1, attempt: attempt)
                     continue

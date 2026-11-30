@@ -6,12 +6,6 @@ nonisolated struct PodcastHTTPError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// Authenticated requests never follow redirects, so a token cannot follow an audio/CDN redirect.
-nonisolated final class PodcastNoRedirect: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
-}
-
 nonisolated protocol PodcastServing: Sendable {
     func access(config: HttpSyncConfig) async throws -> Bool
     func catalogue(config: HttpSyncConfig) async throws -> PodcastCatalogue
@@ -19,7 +13,7 @@ nonisolated protocol PodcastServing: Sendable {
 }
 
 nonisolated struct PodcastAPI: PodcastServing {
-    private static let session = URLSession(configuration: .ephemeral, delegate: PodcastNoRedirect(), delegateQueue: nil)
+    private static let session = URLSession(configuration: .ephemeral, delegate: PrivateLibraryRequestDelegate(), delegateQueue: nil)
     static func request(config: HttpSyncConfig, suffix: String, post: Bool = false) throws -> URLRequest {
         guard let base = URLComponents(string: config.baseURL), base.user == nil, base.password == nil,
               base.query == nil, base.fragment == nil, config.isConfigured else { throw PodcastHTTPError(status: 0, message: "Set a valid HTTPS book sync server and token.") }

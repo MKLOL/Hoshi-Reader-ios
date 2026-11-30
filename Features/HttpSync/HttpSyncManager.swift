@@ -235,7 +235,9 @@ final class HttpSyncManager {
                 mapChanges = try await batchState.syncMaps(transport: transport, scope: statisticsScope(config), stillCurrent: { self.settings.currentConfig() == config })
             } catch {
                 guard !(error is CancellationError), settings.currentConfig() == config else { return }
-                tokenRejected = [401, 403].contains((error as? HttpSyncError)?.statusCode ?? 0)
+                let status = (error as? HttpSyncError)?.statusCode
+                tokenRejected = [401, 403].contains(status ?? 0)
+                settings.rejectIfUnauthorized(status, for: config)
                 let message = error.localizedDescription
                 lastErrors = [message]
                 lastError = lastErrors.first
@@ -566,7 +568,7 @@ final class HttpSyncManager {
         let id = UUID(); pollID = id
         bookmarkSyncTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            while !Task.isCancelled && self.foreground && self.pollID == id {
+            while !Task.isCancelled && self.foreground && self.settings.isConfigured && self.pollID == id {
                 _ = await self.exchangeMapsOnly()
                 try? await Task.sleep(for: .seconds(5))
             }
@@ -670,6 +672,7 @@ final class HttpSyncManager {
             return changes
         } catch {
             guard !(error is CancellationError), settings.currentConfig() == config else { return nil }
+            settings.rejectIfUnauthorized((error as? HttpSyncError)?.statusCode, for: config)
             notePushOutcome(success: false)
             HttpStatisticsLane.shared.markFailed(error)
             log.error("map exchange failed: \(error.localizedDescription, privacy: .public)")

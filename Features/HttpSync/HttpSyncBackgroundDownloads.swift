@@ -25,7 +25,16 @@ import CryptoKit
     private var pending: [Int: Pending] = [:]
     var backgroundCompletion: (() -> Void)?
 
-    func restore() { _ = session }
+    func restore() {
+        Task {
+            let tasks = await session.allTasks
+            let active = HttpSyncSettingsStore.shared.currentConfig()
+            for task in tasks {
+                let record = HttpSyncDownloadRecord(description: task.taskDescription)
+                if record?.belongs(to: active) != true { task.cancel() }
+            }
+        }
+    }
 
     func interruptedSummary(books: URL) async -> HttpSyncDownloadCache.Summary {
         let tasks = await session.allTasks
@@ -44,6 +53,7 @@ import CryptoKit
         let record = HttpSyncDownloadRecord(request: request, destination: destination)
         let existing = await session.allTasks
         try Task.checkCancellation()
+        guard record.belongs(to: HttpSyncSettingsStore.shared.currentConfig()) else { throw CancellationError() }
         let task: URLSessionDownloadTask
         if let running = existing.first(where: { record.matches(description: $0.taskDescription) && $0.state != .completed && $0.state != .canceling }) as? URLSessionDownloadTask {
             guard pending[running.taskIdentifier] == nil else { throw HttpSyncError("This book is already downloading.") }
@@ -90,6 +100,11 @@ import CryptoKit
     func completed(_ task: URLSessionDownloadTask, staged: URL) {
         guard let record = HttpSyncDownloadRecord(description: task.taskDescription) else { return }
         guard pending[task.taskIdentifier]?.cancelling != true else { return }
+        // An in-flight or restored transfer can complete after its owner disconnects.
+        guard record.belongs(to: HttpSyncSettingsStore.shared.currentConfig()) else {
+            finish(taskID: task.taskIdentifier, result: .failure(CancellationError()))
+            return
+        }
         do {
             guard let response = task.response as? HTTPURLResponse else { throw HttpSyncError("Sync server returned a non-HTTP response.") }
             if response.statusCode == 404 {
@@ -148,6 +163,12 @@ nonisolated struct HttpSyncDownloadRecord: Codable, Equatable {
         self = decoded
     }
     func matches(description: String?) -> Bool { Self(description: description) == self }
+    func belongs(to config: HttpSyncConfig) -> Bool {
+        guard config.isConfigured, url.hasPrefix(config.baseURL + "/"), let endpoint = URL(string: url) else { return false }
+        var request = URLRequest(url: endpoint)
+        request.setValue("Bearer " + config.token, forHTTPHeaderField: "Authorization")
+        return self == Self(request: request, destination: destination)
+    }
     var description: String { String(decoding: try! JSONEncoder().encode(self), as: UTF8.self) }
     var resumeURL: URL { destination.appendingPathExtension("resume") }
     var identityURL: URL { destination.appendingPathExtension("request") }
