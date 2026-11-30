@@ -13,7 +13,6 @@
 		48568CD32F1EC9A400F9C126 /* EPUBKit in Frameworks */ = {isa = PBXBuildFile; productRef = 48568CD22F1EC9A400F9C126 /* EPUBKit */; };
 		48BC0BDF2F5C316B00EDAC3F /* CHoshiDicts in Frameworks */ = {isa = PBXBuildFile; productRef = 48BC0BDE2F5C316B00EDAC3F /* CHoshiDicts */; };
 		48C8125F2F5F47C000127630 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */; };
-		48FE8D502F76AB88002C2C49 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 48FE8D462F76AB88002C2C49 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5784FD089920275CA0864F51 /* ZoomPopupUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D709BE0160C18E9C202E7877 /* ZoomPopupUITests.swift */; };
 		5ABC763CDD1556103C12957A /* AnonymousStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8CB4310346DBCD0FC25AF3C /* AnonymousStatsTests.swift */; };
 		808AA22008165367F5046F9E /* SyncIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF21FD83BC8A779CCA7B886 /* SyncIntegrationTests.swift */; };
@@ -61,13 +60,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		48FE8D4E2F76AB88002C2C49 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 48107AAF2F114021009E12D1 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 48FE8D452F76AB88002C2C49;
-			remoteInfo = ShareExtension;
-		};
 		946BC1630EF4A48AAED02269 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 48107AAF2F114021009E12D1 /* Project object */;
@@ -84,20 +76,6 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		48FE8D512F76AB88002C2C49 /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				48FE8D502F76AB88002C2C49 /* ShareExtension.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXFileReference section */
 		1AF21FD83BC8A779CCA7B886 /* SyncIntegrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncIntegrationTests.swift; sourceTree = "<group>"; };
 		23DA282F95004DD15997F902 /* CloudMangaParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CloudMangaParityTests.swift; sourceTree = "<group>"; };
@@ -106,7 +84,6 @@
 		48568A462F1E7F5C00F9C126 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		48D95BC52F1BF4D80074AD70 /* Sui Manga.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Sui Manga.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		48FE8D462F76AB88002C2C49 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EE6364803C44F1297A0F86A /* StatisticsParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatisticsParityTests.swift; sourceTree = "<group>"; };
 		5FF6364803C44F1297A0F862 /* NewsPipelineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewsPipelineTests.swift; sourceTree = "<group>"; };
 		5FF6364803C44F1297A0F86B /* PodcastParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PodcastParityTests.swift; sourceTree = "<group>"; };
@@ -195,13 +172,6 @@
 			);
 			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
 		};
-		48FE8D552F76AB88002C2C49 /* Exceptions for "ShareExtension" folder in "ShareExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 48FE8D452F76AB88002C2C49 /* ShareExtension */;
-		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -244,14 +214,6 @@
 			path = Util;
 			sourceTree = "<group>";
 		};
-		48FE8D472F76AB88002C2C49 /* ShareExtension */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				48FE8D552F76AB88002C2C49 /* Exceptions for "ShareExtension" folder in "ShareExtension" target */,
-			);
-			path = ShareExtension;
-			sourceTree = "<group>";
-		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -263,13 +225,6 @@
 				48568CD32F1EC9A400F9C126 /* EPUBKit in Frameworks */,
 				482B74F22F4664CB00398222 /* SwiftUIIntrospect in Frameworks */,
 				48BC0BDF2F5C316B00EDAC3F /* CHoshiDicts in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		48FE8D432F76AB88002C2C49 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -318,8 +273,6 @@
 				48568A462F1E7F5C00F9C126 /* Assets.xcassets */,
 				48D95BC52F1BF4D80074AD70 /* Sui Manga.app */,
 				48C8125E2F5F47C000127630 /* PrivacyInfo.xcprivacy */,
-				48FE8D462F76AB88002C2C49 /* ShareExtension.appex */,
-				48FE8D472F76AB88002C2C49 /* ShareExtension */,
 				937B9310E9D6E712C5243510 /* UITests */,
 				CBD5157D77EA7484B5A145F1 /* HoshiReaderUITests.xctest */,
 				75866EF50C00AECCE1A29036 /* HoshiReaderTests.xctest */,
@@ -423,12 +376,10 @@
 				48107AB32F114021009E12D1 /* Sources */,
 				48107AB42F114021009E12D1 /* Frameworks */,
 				48107AB52F114021009E12D1 /* Resources */,
-				48FE8D512F76AB88002C2C49 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				48FE8D4F2F76AB88002C2C49 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				48568A792F1E926300F9C126 /* Features */,
@@ -443,26 +394,6 @@
 			productName = "Sui Manga";
 			productReference = 48D95BC52F1BF4D80074AD70 /* Sui Manga.app */;
 			productType = "com.apple.product-type.application";
-		};
-		48FE8D452F76AB88002C2C49 /* ShareExtension */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 48FE8D542F76AB88002C2C49 /* Build configuration list for PBXNativeTarget "ShareExtension" */;
-			buildPhases = (
-				48FE8D422F76AB88002C2C49 /* Sources */,
-				48FE8D432F76AB88002C2C49 /* Frameworks */,
-				48FE8D442F76AB88002C2C49 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				48FE8D472F76AB88002C2C49 /* ShareExtension */,
-			);
-			name = ShareExtension;
-			productName = ShareExtension;
-			productReference = 48FE8D462F76AB88002C2C49 /* ShareExtension.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 		8EC4C6A0FF73A14FAB0DD522 /* HoshiReaderUITests */ = {
 			isa = PBXNativeTarget;
@@ -495,9 +426,6 @@
 					48107AB62F114021009E12D1 = {
 						CreatedOnToolsVersion = 26.2;
 					};
-					48FE8D452F76AB88002C2C49 = {
-						CreatedOnToolsVersion = 26.4;
-					};
 					8EC4C6A0FF73A14FAB0DD522 = {
 						CreatedOnToolsVersion = 26.5;
 						TestTargetID = 48107AB62F114021009E12D1;
@@ -525,7 +453,6 @@
 			projectRoot = "";
 			targets = (
 				48107AB62F114021009E12D1 /* Hoshi Reader */,
-				48FE8D452F76AB88002C2C49 /* ShareExtension */,
 				8EC4C6A0FF73A14FAB0DD522 /* HoshiReaderUITests */,
 				00BB7838B92D475DBA0941AD /* HoshiReaderTests */,
 			);
@@ -546,13 +473,6 @@
 			files = (
 				48568A5B2F1E7F5C00F9C126 /* Assets.xcassets in Resources */,
 				48C8125F2F5F47C000127630 /* PrivacyInfo.xcprivacy in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		48FE8D442F76AB88002C2C49 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -598,13 +518,6 @@
 
 /* Begin PBXSourcesBuildPhase section */
 		48107AB32F114021009E12D1 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		48FE8D422F76AB88002C2C49 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -674,11 +587,6 @@
 			name = "Hoshi Reader";
 			target = 48107AB62F114021009E12D1 /* Hoshi Reader */;
 			targetProxy = D78DA2BB650526013EC98304 /* PBXContainerItemProxy */;
-		};
-		48FE8D4F2F76AB88002C2C49 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 48FE8D452F76AB88002C2C49 /* ShareExtension */;
-			targetProxy = 48FE8D4E2F76AB88002C2C49 /* PBXContainerItemProxy */;
 		};
 		9ED40DC4670D1E46FABB54DB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -950,64 +858,6 @@
 			};
 			name = Release;
 		};
-		48FE8D522F76AB88002C2C49 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = XR83Z84FJZ;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = ShareExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.ShareExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		48FE8D532F76AB88002C2C49 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = XR83Z84FJZ;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = ShareExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.ristache.sui.ShareExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
 		501C6A4E5AEB58C94AF8BED9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1075,15 +925,6 @@
 			buildConfigurations = (
 				48107AC32F114021009E12D1 /* Debug */,
 				48107AC42F114021009E12D1 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		48FE8D542F76AB88002C2C49 /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				48FE8D522F76AB88002C2C49 /* Debug */,
-				48FE8D532F76AB88002C2C49 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
