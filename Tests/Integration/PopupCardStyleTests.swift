@@ -1,8 +1,64 @@
 import XCTest
+import WebKit
 import CoreGraphics
 @testable import Sui_Manga
 
 nonisolated final class PopupCardStyleTests: XCTestCase {
+    @MainActor func testAudioAndAnkiStayInPlaceAcrossHeadwordsAndActionStates() async throws {
+        func asset(_ name: String, _ ext: String) throws -> String {
+            let url = try XCTUnwrap(Bundle.main.url(forResource: name, withExtension: ext))
+            return try String(contentsOf: url, encoding: .utf8)
+        }
+        let css = try asset("popup", "css")
+        let popupJs = try asset("furigana", "js") + "\n" + asset("popup", "js")
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 360))
+        let checked = try await web.callAsyncJavaScript("""
+        const style = document.createElement('style');
+        style.textContent = css;
+        document.head.appendChild(style);
+        const script = document.createElement('script');
+        script.textContent = popupJs;
+        document.head.appendChild(script);
+        let reply;
+        window.audioSources = ['fixture'];
+        window.webkit = {messageHandlers: {duplicateCheck: {
+            postMessage: () => new Promise(resolve => { reply = resolve; }),
+        }}};
+        const viewport = document.createElement('div');
+        viewport.style.width = '250px';
+        document.body.appendChild(viewport);
+        for (const fontScale of [1, 1.5]) {
+            viewport.style.setProperty('--hoshi-popup-font-scale', fontScale);
+            let first;
+            for (const [expression, reading] of [
+                ['かな', 'かな'], ['聞く', 'きく'], ['国際連合', 'こくさいれんごう'],
+                ['あいうえお'.repeat(9), ''], ['W'.repeat(30), ''],
+            ]) {
+                const entry = {expression, reading, frequencies: [], pitches: [], rules: [], glossaries: []};
+                const header = createEntryHeader(entry, 0);
+                viewport.replaceChildren(header);
+                const audio = header.querySelector('.audio-button'), mine = header.querySelector('.mine-button');
+                const bounds = () => [audio, mine].map(button => {
+                    const rect = button.getBoundingClientRect(), parent = header.getBoundingClientRect();
+                    return [parent.right - rect.right, rect.top - parent.top, rect.width, rect.height];
+                });
+                const before = bounds();
+                if (before[1][0] !== 0 || before[0][1] !== 4 || before[1][1] !== 4)
+                    throw new Error('Actions outside upper right corner of ' + expression + ': ' + JSON.stringify(before));
+                first ??= JSON.stringify(before);
+                if (JSON.stringify(before) !== first) throw new Error('Actions moved for ' + expression);
+                reply(true);
+                await Promise.resolve();
+                if (!mine.classList.contains('duplicate')) throw new Error('Missing duplicate fixture response');
+                showAudioError(audio);
+                if (JSON.stringify(bounds()) !== first) throw new Error('Action state moved buttons for ' + expression);
+            }
+        }
+        return true;
+        """, arguments: ["css": css, "popupJs": popupJs], in: nil, contentWorld: .page) as? Bool
+        XCTAssertEqual(checked, true)
+    }
+
     @MainActor func testMangaCardStaysOnItsSideUsingTheGlyphWhenTheBubbleIsWide() {
         let bubble = CGRect(x: 50, y: 180, width: 305, height: 80)
         let glyph = CGRect(x: 100, y: 200, width: 20, height: 22)

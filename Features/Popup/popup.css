@@ -46,7 +46,7 @@ body {
 
 .entry-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     padding-top: 4px;
 }
 
@@ -62,6 +62,11 @@ body {
 
 .expression {
     font-size: calc(26px * var(--hoshi-popup-font-scale, 1));
+}
+
+.entry-header > .expression {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .expression-scroll .expression {
@@ -84,7 +89,9 @@ body {
 
 .audio-button,
 .mine-button {
-    padding: 0 4px;
+    width: 1.6em;
+    height: 1.6em;
+    padding: 0;
     border: none;
     background: transparent;
     color: inherit;
@@ -93,20 +100,8 @@ body {
     -webkit-user-select: none;
 }
 
-.mine-button {
-    margin-left: 6px;
-}
-
-.mine-button.duplicate {
-    transform: translateY(0.5px);
-}
-
 .mine-button:disabled {
     opacity: 0.15;
-}
-
-.audio-button {
-    transform: translateY(1px);
 }
 
 .entry-tags {
