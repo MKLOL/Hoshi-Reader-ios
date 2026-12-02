@@ -4,7 +4,7 @@ import CoreGraphics
 @testable import Sui_Manga
 
 nonisolated final class PopupCardStyleTests: XCTestCase {
-    @MainActor func testAudioAndAnkiStayInPlaceAcrossHeadwordsAndActionStates() async throws {
+    @MainActor private func checkPopup(_ body: String) async throws {
         func asset(_ name: String, _ ext: String) throws -> String {
             let url = try XCTUnwrap(Bundle.main.url(forResource: name, withExtension: ext))
             return try String(contentsOf: url, encoding: .utf8)
@@ -19,6 +19,36 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
         const script = document.createElement('script');
         script.textContent = popupJs;
         document.head.appendChild(script);
+        \(body)
+        return true;
+        """, arguments: ["css": css, "popupJs": popupJs], in: nil, contentWorld: .page) as? Bool
+        XCTAssertEqual(checked, true)
+    }
+
+    @MainActor func testFirstFrameContainsTheWordAndItsFirstDefinition() async throws {
+        try await checkPopup("""
+        document.body.innerHTML = '<div id="entries-container"></div>';
+        window.webkit = {messageHandlers: {duplicateCheck: {postMessage: async () => false}}};
+        const frames = [];
+        window.requestAnimationFrame = callback => { frames.push(callback); return frames.length; };
+        window.entryCount = 1;
+        window.lookupEntries = [{ expression: '聞く', reading: 'きく', rules: [], frequencies: [], pitches: [],
+            glossaries: [{dictionary: 'constructor', content: 'to listen'}, {dictionary: 'Second', content: 'to ask'}] }];
+        window.renderPopup();
+        await Promise.resolve();
+        const container = document.getElementById('entries-container');
+        const glossary = () => [...container.querySelectorAll('.glossary-content')].map(node => node.textContent);
+        if (!container.querySelector('.expression rt') || JSON.stringify(glossary()) !== '["to listen"]')
+            throw new Error('Incomplete first frame: ' + container.textContent);
+        frames.splice(0).forEach(callback => callback(0));
+        await Promise.resolve();
+        if (JSON.stringify(glossary()) !== '["to listen","to ask"]')
+            throw new Error('Second dictionary did not arrive in order: ' + container.textContent);
+        """)
+    }
+
+    @MainActor func testAudioAndAnkiStayInPlaceAcrossHeadwordsAndActionStates() async throws {
+        try await checkPopup("""
         let reply;
         window.audioSources = ['fixture'];
         window.webkit = {messageHandlers: {duplicateCheck: {
@@ -54,9 +84,7 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
                 if (JSON.stringify(bounds()) !== first) throw new Error('Action state moved buttons for ' + expression);
             }
         }
-        return true;
-        """, arguments: ["css": css, "popupJs": popupJs], in: nil, contentWorld: .page) as? Bool
-        XCTAssertEqual(checked, true)
+        """)
     }
 
     @MainActor func testMangaCardStaysOnItsSideUsingTheGlyphWhenTheBubbleIsWide() {

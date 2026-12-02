@@ -1427,11 +1427,7 @@ window.renderPopup = function() {
                 entryDiv.appendChild(tags);
             }
 
-            container.appendChild(entryDiv);
-            await new Promise(r => requestAnimationFrame(r));
-            if (generation !== renderGeneration) return;
-
-            const grouped = {};
+            const grouped = Object.create(null);
             entry.glossaries.forEach(g => {
                 (grouped[g.dictionary] ??= []).push({
                     content: g.content,
@@ -1441,11 +1437,18 @@ window.renderPopup = function() {
             });
 
             const dictNames = Object.keys(grouped);
-            for (let dictIdx = 0; dictIdx < dictNames.length; dictIdx++) {
-                entryDiv.appendChild(createGlossarySection(dictNames[dictIdx], grouped[dictNames[dictIdx]], dictIdx === 0, idx));
+            const [first, ...remaining] = dictNames;
+            if (first !== undefined) {
+                entryDiv.appendChild(createGlossarySection(first, grouped[first], true, idx));
+            }
+            container.appendChild(entryDiv);
+            for (const dictionary of remaining) {
                 await new Promise(r => requestAnimationFrame(r));
                 if (generation !== renderGeneration) return;
+                entryDiv.appendChild(createGlossarySection(dictionary, grouped[dictionary], false, idx));
             }
+            await new Promise(r => requestAnimationFrame(r));
+            if (generation !== renderGeneration) return;
         }
         if (generation !== renderGeneration) return;
 
