@@ -175,7 +175,6 @@ struct PopupWebView: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "playWordAudio")
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "mineEntry")
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "duplicateCheck")
-        config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "getEntry")
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "lookupRedirect")
         config.setURLSchemeHandler(AudioHandler(), forURLScheme: "audio")
         config.setURLSchemeHandler(ImageHandler(), forURLScheme: "image")
@@ -222,7 +221,6 @@ struct PopupWebView: UIViewRepresentable {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "playWordAudio")
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "mineEntry", contentWorld: .page)
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "duplicateCheck", contentWorld: .page)
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "getEntry", contentWorld: .page)
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "lookupRedirect", contentWorld: .page)
     }
     
@@ -235,19 +233,10 @@ struct PopupWebView: UIViewRepresentable {
         var wasLoaded: Bool = false
         var clearSelection: Bool = false
         let id = UUID()
-        // Currently displayed entries. Seeded from the initial lookup and replaced in place when an
-        // in-popup redirect resolves new entries, so `getEntry` always serves the live entry set
-        // (the popup.js back/forward history keeps DOM snapshots, not the native store).
-        private var entries: [[String: Any]]? = nil
-
         init(parent: PopupWebView) {
             self.parent = parent
         }
 
-        private func currentEntries() -> [[String: Any]] {
-            entries ?? parent.lookupEntries
-        }
-        
         func applyTypography(_ webView: WKWebView) {
             let scale = parent.cardStyle.normalized.fontScale ?? 1
             webView.evaluateJavaScript("document.documentElement.style.setProperty('--hoshi-popup-font-scale', '\(scale)')")
@@ -274,31 +263,21 @@ struct PopupWebView: UIViewRepresentable {
         }
         
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
-            if parent.isPreview && message.name != "getEntry" { return (false, nil) }
+            if parent.isPreview { return (false, nil) }
             if message.name == "mineEntry", let content = message.body as? [String: String] {
                 return (await parent.onMine?(content) ?? false, nil)
             }
             if message.name == "duplicateCheck", let word = message.body as? String {
                 return (await AnkiManager.shared.checkDuplicate(word: word), nil)
             }
-            if message.name == "getEntry", let index = message.body as? Int {
-                let entries = currentEntries()
-                guard index >= 0, index < entries.count else {
-                    return (nil, nil)
-                }
-                return (entries[index], nil)
-            }
             if message.name == "lookupRedirect", let query = message.body as? String {
                 redirectGeneration += 1
                 let generation = redirectGeneration
                 let redirected = await parent.onLookupRedirect?(query) ?? []
                 guard active, generation == redirectGeneration, !Task.isCancelled, !redirected.isEmpty else {
-                    return (0, nil)
+                    return ([], nil)
                 }
-                // Replace the native entry store so the subsequent `getEntry` calls triggered by
-                // popup.js `renderPopup` serve the redirected entries.
-                entries = redirected
-                return (redirected.count, nil)
+                return (redirected, nil)
             }
             return (nil, nil)
         }

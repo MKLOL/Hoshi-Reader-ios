@@ -1,6 +1,7 @@
 import XCTest
 import WebKit
 import CoreGraphics
+import SwiftUI
 @testable import Sui_Manga
 
 nonisolated final class PopupCardStyleTests: XCTestCase {
@@ -45,6 +46,77 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
         if (JSON.stringify(glossary()) !== '["to listen","to ask"]')
             throw new Error('Second dictionary did not arrive in order: ' + container.textContent);
         """)
+    }
+
+    @MainActor func testNestedLookupPaintsAtomicallyAndResumesInterruptedHistory() async throws {
+        func entry(_ word: String) -> [String: Any] {
+            ["expression": word, "reading": word, "rules": [], "frequencies": [], "pitches": [],
+             "glossaries": [["dictionary": "First", "content": "Definition of " + word],
+                            ["dictionary": "Second", "content": "Another definition"]]]
+        }
+        let previous = "旧", next = "新"
+        let popup = PopupWebView(content: #"<div id="entries-container"></div>"#, position: .zero,
+                                 clearSelection: false, lookupEntries: [entry(previous)],
+                                 onLookupRedirect: { _ in
+                                     // The currently readable card must survive a slow dictionary lookup.
+                                     try? await Task.sleep(for: .milliseconds(160))
+                                     return [entry(next), entry("続き")]
+                                 })
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let started = ProcessInfo.processInfo.systemUptime
+        window.rootViewController = UIHostingController(rootView: popup)
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
+        func findWebView(_ view: UIView) -> WKWebView? {
+            if let web = view as? WKWebView { return web }
+            return view.subviews.lazy.compactMap { findWebView($0) }.first
+        }
+        var webView: WKWebView?
+        let deadline = ContinuousClock.now.advanced(by: .seconds(8))
+        while ContinuousClock.now < deadline {
+            if let web = findWebView(window),
+               (try? await web.evaluateJavaScript("document.querySelector('.glossary-content')?.innerText") as? String) == "Definition of " + previous {
+                webView = web
+                break
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let web = try XCTUnwrap(webView, "The actual popup never showed its first definition")
+        let firstContentMS = (ProcessInfo.processInfo.systemUptime - started) * 1000
+        let result = try await web.callAsyncJavaScript("""
+        const container = document.getElementById('entries-container');
+        const head = () => container.querySelector('.expression')?.textContent;
+        const definition = () => container.querySelector('.glossary-content')?.innerText;
+        const readable = () => Boolean(head() && definition() === 'Definition of ' + head());
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        let samples = 0, empty = 0, monitoring = true;
+        const sample = () => {
+            samples++;
+            if (!readable()) empty++;
+            if (monitoring) requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+        const link = document.createElement('a');
+        configureGlossaryLink(link, 'a', {href: '?query=' + next}, false);
+        const before = performance.now();
+        await link.onclick(new Event('click'));
+        const nestedMS = performance.now() - before;
+        if (head() !== next || !readable()) throw new Error('Blank or mixed card on WK bridge reply');
+        if (container.querySelectorAll('.entry').length !== 1) throw new Error('Expected to interrupt an unfinished render');
+        window.navigateBack();
+        if (head() !== previous || !readable()) throw new Error('Blank or mixed Back frame');
+        window.navigateForward();
+        if (head() !== next || !readable()) throw new Error('Blank or mixed Forward frame');
+        for (let n = 0; n < 12 && container.querySelectorAll('.glossary-content').length !== 4; n++) await frame();
+        monitoring = false;
+        if (container.querySelectorAll('.glossary-content').length !== 4) throw new Error('Missing dictionaries after Forward');
+        return {samples, empty, nestedMS};
+        """, arguments: ["next": next, "previous": previous], in: nil, contentWorld: .page) as? [String: NSNumber]
+        let metrics = try XCTUnwrap(result)
+        XCTAssertGreaterThanOrEqual(metrics["samples"]?.intValue ?? 0, 2)
+        XCTAssertEqual(metrics["empty"]?.intValue, 0)
+        print("SUI_WK_POPUP first_content_ms=\(firstContentMS) nested_including_160ms_lookup_ms=\(metrics["nestedMS"] ?? 0) display_frames=\(metrics["samples"] ?? 0) unreadable_frames=\(metrics["empty"] ?? 0)")
     }
 
     @MainActor func testAudioAndAnkiStayInPlaceAcrossHeadwordsAndActionStates() async throws {

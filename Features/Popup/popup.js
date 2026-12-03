@@ -19,6 +19,7 @@ let lastSelection = '';
 let currentDictionaryMedia = null;
 let selectedDictionaries = {};
 let renderGeneration = 0;
+let pendingSections = null;
 const STRUCTURED_CONTENT_TAGS = new Set(['br', 'ruby', 'rt', 'rp', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
     'span', 'div', 'ol', 'ul', 'li', 'details', 'summary', 'a']);
 
@@ -86,8 +87,9 @@ function configureGlossaryLink(element, tagName, node, exporting) {
             element.onclick = async (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                const count = await webkit.messageHandlers.lookupRedirect.postMessage(query);
-                if (count > 0) redirect(count);
+                const generation = renderGeneration;
+                const entries = await webkit.messageHandlers.lookupRedirect.postMessage(query);
+                if (generation === renderGeneration && entries?.length) redirect(entries);
             };
         }
     }
@@ -308,17 +310,7 @@ function createGlossarySection(dictName, contents, isFirst, entryIdx) {
     return details;
 }
 
-// ---------------------------------------------------------------------------
-// In-popup redirect navigation + back/forward history.
-//
-// Mirrors the Android popup (assets/hoshi-popup/popup.js): tapping an internal
-// redirect/related/inflected link (href "?query=...") asks native to resolve the
-// term via LookupEngine (the lookupRedirect handler in PopupWebView.swift, which
-// returns the entry count and stashes the entries so getEntry serves them), then
-// replaces the popup content in place. History is a pair of DOM-snapshot stacks:
-// each snapshot captures the rendered nodes + scroll + the lookupEntries/entryCount
-// so that mining/audio keep working after restoring a previous view.
-// ---------------------------------------------------------------------------
+// History retains the rendered nodes and the iterator for any sections still to paint.
 const backStack = [];
 const forwardStack = [];
 
@@ -328,23 +320,34 @@ function snapshot() {
         nodes: [...container.childNodes],
         scrollTop: document.scrollingElement.scrollTop,
         lookupEntries: window.lookupEntries,
-        entryCount: window.entryCount,
+        pendingSections,
+        audioUrls,
+        selectedDictionaries,
     };
 }
 
+function paintSections(generation) {
+    if (generation !== renderGeneration || !pendingSections) return;
+    if (pendingSections.next().done) {
+        pendingSections = null;
+    } else {
+        requestAnimationFrame(() => paintSections(generation));
+    }
+}
+
 function restore(snap) {
-    // Entries of the page being left may still be rendering; they must not be added to this one.
     ++renderGeneration;
     const container = document.getElementById('entries-container');
     container.replaceChildren(...snap.nodes);
     window.lookupEntries = snap.lookupEntries;
-    window.entryCount = snap.entryCount;
-    audioUrls = {};
-    selectedDictionaries = {};
+    window.entryCount = snap.lookupEntries.length;
+    pendingSections = snap.pendingSections;
+    audioUrls = snap.audioUrls;
+    selectedDictionaries = snap.selectedDictionaries;
+    lastSelection = '';
     updateNavControls();
-    requestAnimationFrame(() => {
-        document.scrollingElement.scrollTop = snap.scrollTop;
-    });
+    document.scrollingElement.scrollTop = snap.scrollTop;
+    paintSections(renderGeneration);
 }
 
 function navigate(origin, destination) {
@@ -359,43 +362,28 @@ function navigate(origin, destination) {
 window.navigateBack = () => navigate(backStack, forwardStack);
 window.navigateForward = () => navigate(forwardStack, backStack);
 
-function redirect(count) {
+function redirect(entries) {
     closeOverlay();
     backStack.push(snapshot());
     forwardStack.length = 0;
-    window.lookupEntries = undefined;
-    window.entryCount = count;
+    window.lookupEntries = entries;
+    window.entryCount = entries.length;
     audioUrls = {};
     selectedDictionaries = {};
-    document.getElementById('entries-container').innerHTML = '';
+    lastSelection = '';
+    document.getElementById('entries-container').replaceChildren();
     window.renderPopup();
-    requestAnimationFrame(() => {
-        document.scrollingElement.scrollTop = 0;
-        requestAnimationFrame(() => {
-            document.scrollingElement.scrollTop = 0;
-        });
-    });
+    document.scrollingElement.scrollTop = 0;
 }
 
 window.renderPopup = function() {
     const container = document.getElementById('entries-container');
-    if (!window.entryCount) {
-        return;
-    }
+    const entries = window.lookupEntries;
+    if (!entries?.length) return;
     const generation = ++renderGeneration;
 
-    // Back and forward replace `window.lookupEntries`; this render keeps filling its own list.
-    const entries = (window.lookupEntries ??= []);
-    const entryCount = window.entryCount;
-
-    (async () => {
-        for (let idx = 0; idx < entryCount; idx++) {
-            const entry = entries[idx] ?? await webkit.messageHandlers.getEntry.postMessage(idx);
-            if (generation !== renderGeneration) return;
-            if (!entry) continue;
-
-            entries[idx] = entry;
-
+    pendingSections = (function* () {
+        for (const [idx, entry] of entries.entries()) {
             if (idx > 0) {
                 container.appendChild(document.createElement('hr'));
             }
@@ -406,7 +394,7 @@ window.renderPopup = function() {
             if (window.audioEnableAutoplay && window.audioSources?.length && idx === 0) {
                 setTimeout(() => {
                     const audioButton = entryDiv.querySelector('.audio-button');
-                    if (audioButton) {
+                    if (generation === renderGeneration && audioButton?.isConnected) {
                         audioButton.click();
                     }
                 }, 70);
@@ -433,14 +421,11 @@ window.renderPopup = function() {
             }
             container.appendChild(entryDiv);
             for (const dictionary of remaining) {
-                await new Promise(r => requestAnimationFrame(r));
-                if (generation !== renderGeneration) return;
+                yield;
                 entryDiv.appendChild(createGlossarySection(dictionary, grouped[dictionary], false, idx));
             }
-            await new Promise(r => requestAnimationFrame(r));
-            if (generation !== renderGeneration) return;
+            yield;
         }
-        if (generation !== renderGeneration) return;
 
         container.querySelectorAll('.glossary-content ruby').forEach(ruby => {
             ruby.childNodes.forEach(node => {
@@ -452,7 +437,7 @@ window.renderPopup = function() {
             });
         });
     })();
-
+    paintSections(generation);
     updateNavControls();
 
     // The popup is rendered again when it is restored, so each style is added once.
