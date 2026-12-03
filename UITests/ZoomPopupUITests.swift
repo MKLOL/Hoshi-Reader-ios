@@ -454,6 +454,36 @@ final class ZoomPopupUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "UI1OK")).firstMatch.waitForExistence(timeout: 5))
     }
 
+    func testSwitchingMangaWordsMasksThePreviousDefinitionWhileLookingUp() throws {
+        continueAfterFailure = false
+        let app = try launchZoomFixture(syntheticFixture: true, chromeFixture: true, lookupFixture: true, delayDogLookup: true)
+        let page = app.webViews.firstMatch
+        let bubble = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "猫犬")).firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        bubble.tap()
+        let probe = app.descendants(matching: .any)["manga-selection-probe"].firstMatch
+        _ = try tapUntilSelectionProbeUpdates(app: app, boxFrame: bubble.frame, visibleBounds: page.frame,
+            probe: probe, offsets: [CGVector(dx: 0.06, dy: 0.3), CGVector(dx: 0.09, dy: 0.42)])
+        let cat = app.staticTexts["Fixture cat definition"].firstMatch
+        let dog = app.staticTexts["Fixture dog definition"].firstMatch
+        XCTAssertTrue(cat.waitForExistence(timeout: 5))
+        let catHighlightX = try XCTUnwrap(yellowHighlightCenterX(in: bubble.frame, app: app))
+        let frame = bubble.frame
+        let requestedDog = NSPredicate(format: "label BEGINSWITH %@", "text=犬;")
+        for fraction in [0.55, 0.36, 0.72, 0.25] {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.minX + frame.width * fraction,
+                                                                          dy: frame.minY + frame.height * 0.32)).tap()
+            if requestedDog.evaluate(with: probe) { break }
+        }
+        XCTAssertTrue(requestedDog.evaluate(with: probe), probe.label)
+        XCTAssertFalse(cat.exists, "The previous definition is visible while the new word is loading")
+        XCTAssertFalse(dog.exists, "The deliberate delay must still be active")
+        XCTAssertTrue(dog.waitForExistence(timeout: 6))
+        XCTAssertFalse(cat.exists)
+        let dogHighlightX = try XCTUnwrap(yellowHighlightCenterX(in: frame, app: app))
+        XCTAssertGreaterThan(dogHighlightX, catHighlightX + 2, "The painted highlight must move from 猫 to 犬")
+    }
+
     @MainActor func testPopupCardsLivePreview() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -922,6 +952,10 @@ final class ZoomPopupUITests: XCTestCase {
     }
 
     private func hasYellowHighlight(in frame: CGRect, app: XCUIApplication) throws -> Bool {
+        try yellowHighlightCenterX(in: frame, app: app) != nil
+    }
+
+    private func yellowHighlightCenterX(in frame: CGRect, app: XCUIApplication) throws -> CGFloat? {
         let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
         let scaleX = CGFloat(image.width) / app.frame.width
         let scaleY = CGFloat(image.height) / app.frame.height
@@ -936,9 +970,13 @@ final class ZoomPopupUITests: XCTestCase {
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             context.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
-        return stride(from: 0, to: pixels.count, by: 4).filter {
-            pixels[$0] > 225 && (160...240).contains(pixels[$0 + 1]) && pixels[$0 + 2] < 65
-        }.count > 10
+        var totalX = 0, count = 0
+        for i in stride(from: 0, to: pixels.count, by: 4) where pixels[i] > 225 && (160...240).contains(pixels[i + 1]) && pixels[i + 2] < 65 {
+            totalX += (i / 4) % width
+            count += 1
+        }
+        guard count > 10 else { return nil }
+        return CGFloat(totalX) / CGFloat(count) / scaleX
     }
 
     /// Attaches a full-screen screenshot to the test result (kept even when the test passes).
@@ -956,7 +994,7 @@ final class ZoomPopupUITests: XCTestCase {
         add(attachment)
     }
 
-    private func launchZoomFixture(aiStub: Bool = false, showCopy: Bool = true, syntheticFixture: Bool = false, chromeFixture: Bool = false, textSizePreview: Bool = false, lookupFixture: Bool = false) throws -> XCUIApplication {
+    private func launchZoomFixture(aiStub: Bool = false, showCopy: Bool = true, syntheticFixture: Bool = false, chromeFixture: Bool = false, textSizePreview: Bool = false, lookupFixture: Bool = false, delayDogLookup: Bool = false) throws -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["HOSHI_UI_TESTING"] = "1"
         app.launchArguments += ["-mangaShowCopyButton", showCopy ? "YES" : "NO"]
@@ -967,6 +1005,7 @@ final class ZoomPopupUITests: XCTestCase {
         if chromeFixture { app.launchEnvironment["HOSHI_UI_TESTING_CHROME"] = "1" }
         if textSizePreview { app.launchEnvironment["HOSHI_UI_TESTING_TEXT_SIZE"] = "1" }
         if lookupFixture { app.launchEnvironment["HOSHI_UI_TESTING_MANGA_LOOKUP"] = "1" }
+        if delayDogLookup { app.launchEnvironment["HOSHI_UI_TESTING_DELAY_DOG_LOOKUP"] = "1" }
         if aiStub {
             app.launchEnvironment["HOSHI_UI_TESTING_AI_STUB"] = "1"
         }

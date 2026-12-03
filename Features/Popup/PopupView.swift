@@ -192,6 +192,7 @@ struct PopupView: View {
     var sasayakiPlayer: SasayakiPlayer?
     var wasPaused = false
     
+    @State private var contentReady = false
     @State private var content: String = ""
     @State private var lookupEntries: [[String: Any]] = []
     @State private var sasayakiBarHeight: CGFloat = 0
@@ -339,6 +340,7 @@ struct PopupView: View {
                             dictionaryStyles: dictionaryStyles,
                             lookupEntries: lookupEntries,
                             cardStyle: userConfig.dictionaryCard,
+                            onFirstContent: { contentReady = true },
                             onMine: { content in
                                 await mineEntry(content: content, sentence: selectionData.sentence)
                             },
@@ -351,7 +353,11 @@ struct PopupView: View {
                     .frame(width: max(1, layout.width), height: max(1, layout.height))
                     .reportsLookupPopupBounds()
                     .glassEffect(.regular, in: .rect(cornerRadius: 8))
+                    .opacity(contentReady ? 1 : 0)
+                    .allowsHitTesting(contentReady)
                     .position(x: layout.midX, y: layout.midY)
+                    .onDisappear { contentReady = false }
+                    .transition(.identity)
                 }
             }
         } else {
@@ -368,6 +374,7 @@ struct PopupView: View {
                             dictionaryStyles: dictionaryStyles,
                             lookupEntries: lookupEntries,
                             cardStyle: userConfig.dictionaryCard,
+                            onFirstContent: { contentReady = true },
                             onMine: { content in
                                 await mineEntry(content: content, sentence: selectionData.sentence)
                             },
@@ -381,7 +388,11 @@ struct PopupView: View {
                     .reportsLookupPopupBounds()
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.2), lineWidth: 1))
+                    .opacity(contentReady ? 1 : 0)
+                    .allowsHitTesting(contentReady)
                     .position(x: layout.midX, y: layout.midY)
+                    .onDisappear { contentReady = false }
+                    .transition(.identity)
                 }
             }
         }

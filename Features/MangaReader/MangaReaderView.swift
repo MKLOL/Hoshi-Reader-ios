@@ -406,6 +406,12 @@ struct MangaReaderView: View {
                         uiTestSelectionProbe = uiTestProbeLabel(for: selection)
                     }
                     model.closePopups()
+                    #if DEBUG
+                    if uiTestingEnabled, selection.text.hasPrefix("犬"),
+                       ProcessInfo.processInfo.environment["HOSHI_UI_TESTING_DELAY_DOG_LOOKUP"] == "1" {
+                        try? await Task.sleep(for: .seconds(3))
+                    }
+                    #endif
                     _ = await model.handleTextSelection(
                         selection,
                         maxResults: userConfig.maxResults,

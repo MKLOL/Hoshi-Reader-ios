@@ -228,7 +228,10 @@ class ShortcutSceneDelegate: NSObject, UIWindowSceneDelegate {
 class WebViewPreloader {
     static let shared = WebViewPreloader()
     func warmup() {
-        DispatchQueue.main.async { MangaWebViewPreloader.shared.warmup() }
+        DispatchQueue.main.async {
+            MangaWebViewPreloader.shared.warmup()
+            PopupWebView.pool.warmup()
+        }
     }
 
     func close() {
@@ -251,7 +254,7 @@ class WebViewPreloader {
         let width = textPreview ? 400 : 1179
         let height = textPreview ? 600 : (ProcessInfo.processInfo.environment["HOSHI_UI_TESTING_CHROME"] == "1" ? 1796 : 2556)
         let blocks: [[String: Any]] = lookup ? [
-            ["box": [345, 1480, 650, 1650], "vertical": false, "font_size": 95, "lines": ["猫"]],
+            ["box": [345, 1480, 650, 1650], "vertical": false, "font_size": 95, "lines": ["猫犬"]],
             ["box": [345, 760, 650, 920], "vertical": true, "font_size": 55, "lines": ["学校"]]
         ] : textPreview ? [
             ["box": [85, 65, 285, 105], "vertical": false, "font_size": 12, "lines": ["学校で本を読む"]],
@@ -301,9 +304,9 @@ class WebViewPreloader {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
         let archive = work.appendingPathComponent("dictionary.zip")
-        // A generated two-file Yomitan archive with the single term 猫 → Fixture cat definition.
+        // A generated two-file Yomitan archive with separate entries for 猫 and 犬.
         let fixture = Data(base64Encoded: """
-            UEsDBBQAAAAIALgSbl2je7jNYwAAAHgAAAAKAAAAaW5kZXguanNvbjWMQQrDMAwEv2J07iX01j/0mAcoWC4iimVsuQ2U/D1WIMednd0/GJsQvAK8MX8wiOraS0i8W68EjwBJ64Y2jOcIlb7cWLMPJm+5zSWi4XKdJJRGTnOkfa7imltRf1kU442OE1BLAwQUAAAACAC4Em5dQnM0ozoAAABBAAAAEAAAAHRlcm1fYmFua18xLmpzb26LjlZ63rNaSUdB6XHj2seNk0EsKDbQUYhWcsusKCktSlVITixRSElNy8zLLMnMz1OK1VEwBKmKjQUAUEsBAhQDFAAAAAgAuBJuXaN7uM1jAAAAeAAAAAoAAAAAAAAAAAAAAIABAAAAAGluZGV4Lmpzb25QSwECFAMUAAAACAC4Em5dQnM0ozoAAABBAAAAEAAAAAAAAAAAAAAAgAGLAAAAdGVybV9iYW5rXzEuanNvblBLBQYAAAAAAgACAHYAAADzAAAAAAA=
+            UEsDBBQAAAAIALgSbl2je7jNYwAAAHgAAAAKAAAAaW5kZXguanNvbjWMQQrDMAwEv2J07iX01j/0mAcoWC4iimVsuQ2U/D1WIMednd0/GJsQvAK8MX8wiOraS0i8W68EjwBJ64Y2jOcIlb7cWLMPJm+5zSWi4XKdJJRGTnOkfa7imltRf1kU442OE1BLAwQUAAAACAC4Em5dThMcqE0AAABzAAAAEAAAAHRlcm1fYmFua18xLmpzb26LjlZ63rNaSUfpcePax42TgQwwMtCJVnLLrCgpLUpVSE4sUUhJTcvMyyzJzM9TitUxBKqIBSp43rUGrLHlceMabBpT8tNRNRqBNMYCAFBLAQIUAxQAAAAIALgSbl2je7jNYwAAAHgAAAAKAAAAAAAAAAAAAACAAQAAAABpbmRleC5qc29uUEsBAhQDFAAAAAgAuBJuXU4THKhNAAAAcwAAABAAAAAAAAAAAAAAAIABiwAAAHRlcm1fYmFua18xLmpzb25QSwUGAAAAAAIAAgB2AAAABgEAAAAA
             """)!
         try fixture.write(to: archive)
         let dictionaries = try BookStorage.getAppDirectory().appendingPathComponent("Dictionaries/Term", isDirectory: true)

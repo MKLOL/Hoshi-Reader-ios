@@ -44,11 +44,13 @@ class AudioHandler: NSObject, WKURLSchemeHandler {
                     task.didReceive(response)
                     task.didReceive(data)
                     task.didFinish()
+                    self.tasks.remove(taskId)
                 }
             } catch {
                 await MainActor.run {
                     guard self.tasks.contains(taskId) else { return }
                     task.didFailWithError(error)
+                    self.tasks.remove(taskId)
                 }
             }
         }
@@ -104,6 +106,19 @@ class ImageHandler: NSObject, WKURLSchemeHandler {
 }
 
 struct PopupWebView: UIViewRepresentable {
+    static let pool = SuiPopupWebViewPool(makeView: {
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(AudioHandler(), forURLScheme: "audio")
+        config.setURLSchemeHandler(ImageHandler(), forURLScheme: "image")
+        config.mediaTypesRequiringUserActionForPlayback = []
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        web.scrollView.bounces = false
+        web.scrollView.showsHorizontalScrollIndicator = false
+        return web
+    })
+
     let content: String
     let position: CGPoint
     var clearSelection: Bool
@@ -111,6 +126,7 @@ struct PopupWebView: UIViewRepresentable {
     var lookupEntries: [[String: Any]] = []
     var cardStyle = PopupCardStyle()
     var isPreview = false
+    var onFirstContent: (() -> Void)? = nil
     var onMine: (([String: String]) async -> Bool)? = nil
     var onLookupRedirect: ((String) async -> [[String: Any]])? = nil
     var onTextSelected: ((SelectionData) async -> Int?)? = nil
@@ -168,7 +184,27 @@ struct PopupWebView: UIViewRepresentable {
     }
     
     func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
+        let webView = Self.pool.take()
+        let config = webView.configuration
+        // A WKUserScript supplies dictionary data outside the HTML parser and paints the
+        // first definition as soon as the document is ready, before the navigation callback.
+        let payload: [String: Any] = ["entries": lookupEntries, "styles": dictionaryStyles]
+        if let data = try? JSONSerialization.data(withJSONObject: payload) {
+            let initialRender = """
+            (() => {
+                if (typeof window.renderPopup !== "function") return;
+                const payload = \(String(decoding: data, as: UTF8.self));
+                window.dictionaryStyles = payload.styles;
+                window.lookupEntries = payload.entries;
+                window.entryCount = payload.entries.length;
+                window.renderPopup();
+                webkit.messageHandlers.popupReady.postMessage("\(context.coordinator.id.uuidString)");
+            })();
+            """
+            config.userContentController.addUserScript(WKUserScript(source: initialRender,
+                injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        config.userContentController.add(context.coordinator, name: "popupReady")
         config.userContentController.add(context.coordinator, name: "textSelected")
         config.userContentController.add(context.coordinator, name: "tapOutside")
         config.userContentController.add(context.coordinator, name: "swipeDismiss")
@@ -176,27 +212,18 @@ struct PopupWebView: UIViewRepresentable {
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "mineEntry")
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "duplicateCheck")
         config.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "lookupRedirect")
-        config.setURLSchemeHandler(AudioHandler(), forURLScheme: "audio")
-        config.setURLSchemeHandler(ImageHandler(), forURLScheme: "image")
-        config.mediaTypesRequiringUserActionForPlayback = []
-        
-        let webView = WKWebView(frame: .zero, configuration: config)
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
-        webView.scrollView.isScrollEnabled = true
-        webView.scrollView.bounces = false
-        webView.scrollView.showsHorizontalScrollIndicator = false
-        webView.navigationDelegate = context.coordinator
         return webView
     }
     
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.parent = self
         webView.pageZoom = cardStyle.normalized.scale ?? 1
-        context.coordinator.applyTypography(webView)
+        if context.coordinator.fontScale != cardStyle.normalized.fontScale {
+            context.coordinator.fontScale = cardStyle.normalized.fontScale
+            context.coordinator.applyTypography(webView)
+        }
         if !context.coordinator.wasLoaded {
             context.coordinator.redirectGeneration += 1
-            context.coordinator.currentContent = content
             context.coordinator.wasLoaded = true
             let html = constructHtml(content: content)
             webView.loadHTMLString(html, baseURL: nil)
@@ -215,21 +242,16 @@ struct PopupWebView: UIViewRepresentable {
         Task {
             await WordAudioPlayer.shared.stop(id: coordinator.id)
         }
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "textSelected")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "tapOutside")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "swipeDismiss")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "playWordAudio")
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "mineEntry", contentWorld: .page)
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "duplicateCheck", contentWorld: .page)
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "lookupRedirect", contentWorld: .page)
+        pool.recycle(webView)
     }
     
-    class Coordinator: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
+    class Coordinator: NSObject, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
         var selectionTask: Task<Void, Never>?
         var redirectGeneration = 0
         var active = true
+        var hasContent = false
         var parent: PopupWebView
-        var currentContent: String = ""
+        var fontScale: Double?
         var wasLoaded: Bool = false
         var clearSelection: Bool = false
         let id = UUID()
@@ -242,28 +264,9 @@ struct PopupWebView: UIViewRepresentable {
             webView.evaluateJavaScript("document.documentElement.style.setProperty('--hoshi-popup-font-scale', '\(scale)')")
         }
 
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            applyTypography(webView)
-            webView.callAsyncJavaScript(
-                """
-                window.dictionaryStyles = dictionaryStyles;
-                window.lookupEntries = lookupEntries;
-                window.entryCount = entryCount;
-                window.renderPopup();
-                """,
-                arguments: [
-                    "dictionaryStyles": parent.dictionaryStyles,
-                    "lookupEntries": parent.lookupEntries,
-                    "entryCount": parent.lookupEntries.count,
-                ],
-                in: nil,
-                in: .page,
-                completionHandler: nil
-            )
-        }
-        
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
-            if parent.isPreview { return (false, nil) }
+            guard active, message.frameInfo.isMainFrame, !parent.isPreview else { return (false, nil) }
+            if !hasContent && message.name != "duplicateCheck" { return (nil, nil) }
             if message.name == "mineEntry", let content = message.body as? [String: String] {
                 return (await parent.onMine?(content) ?? false, nil)
             }
@@ -271,6 +274,7 @@ struct PopupWebView: UIViewRepresentable {
                 return (await AnkiManager.shared.checkDuplicate(word: word), nil)
             }
             if message.name == "lookupRedirect", let query = message.body as? String {
+                selectionTask?.cancel()
                 redirectGeneration += 1
                 let generation = redirectGeneration
                 let redirected = await parent.onLookupRedirect?(query) ?? []
@@ -283,7 +287,19 @@ struct PopupWebView: UIViewRepresentable {
         }
         
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard !parent.isPreview else { return }
+            guard active, message.frameInfo.isMainFrame else { return }
+            if message.name == "popupReady" {
+                guard message.body as? String == id.uuidString, !hasContent else { return }
+                hasContent = true
+                message.webView?.isHidden = false
+                parent.onFirstContent?()
+                if parent.onTextSelected != nil {
+                    // Keep one process ready for the next stacked definition.
+                    DispatchQueue.main.async { PopupWebView.pool.warmup() }
+                }
+                return
+            }
+            guard hasContent, !parent.isPreview else { return }
             if message.name == "tapOutside" {
                 selectionTask?.cancel(); redirectGeneration += 1
                 parent.onTapOutside?()
@@ -315,6 +331,7 @@ struct PopupWebView: UIViewRepresentable {
                 )
                 let selectionData = SelectionData(text: text, sentence: sentence, rect: rect)
                 
+                redirectGeneration += 1
                 selectionTask?.cancel()
                 selectionTask = Task {
                     if let count = await parent.onTextSelected?(selectionData), !Task.isCancelled {
@@ -340,6 +357,7 @@ struct PopupWebView: UIViewRepresentable {
         <head>
             <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
             <style>\(Self.popupCss)
+            :root { --hoshi-popup-font-scale: \(cardStyle.normalized.fontScale ?? 1); }
             body { font-size: calc(16px * var(--hoshi-popup-font-scale, 1)); }
             </style>
             <script>\(Self.selectionJs)</script>

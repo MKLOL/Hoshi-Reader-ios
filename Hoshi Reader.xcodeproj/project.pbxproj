@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		FE1200010000000000000002 /* YomitanDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE1200010000000000000001; };
+		FE1200010000000000000012 /* SuiPopupWebViewPool.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE1200010000000000000011; };
 		17BD49237BCE6C5B3EA256DB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB85D2068BD83A02D2382159 /* Foundation.framework */; };
 		482B74F22F4664CB00398222 /* SwiftUIIntrospect in Frameworks */ = {isa = PBXBuildFile; productRef = 482B74F12F4664CB00398222 /* SwiftUIIntrospect */; };
 		48568A5B2F1E7F5C00F9C126 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 48568A462F1E7F5C00F9C126 /* Assets.xcassets */; };
@@ -79,6 +80,7 @@
 
 /* Begin PBXFileReference section */
 		FE1200010000000000000001 /* YomitanDownload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = YomitanDownload.swift; path = apple/YomitanDownload.swift; sourceTree = HOSHI_CORE_SOURCE; };
+		FE1200010000000000000011 /* SuiPopupWebViewPool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SuiPopupWebViewPool.swift; path = apple/SuiPopupWebViewPool.swift; sourceTree = HOSHI_CORE_SOURCE; };
 		FD3BCB23D1FB45B1866D45D1 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		1AF21FD83BC8A779CCA7B886 /* SyncIntegrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncIntegrationTests.swift; sourceTree = "<group>"; };
 		23DA282F95004DD15997F902 /* CloudMangaParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CloudMangaParityTests.swift; sourceTree = "<group>"; };
@@ -537,6 +539,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FE1200010000000000000002 /* YomitanDownload.swift in Sources */,
+				FE1200010000000000000012 /* SuiPopupWebViewPool.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

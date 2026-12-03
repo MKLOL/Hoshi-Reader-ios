@@ -54,13 +54,15 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
              "glossaries": [["dictionary": "First", "content": "Definition of " + word],
                             ["dictionary": "Second", "content": "Another definition"]]]
         }
-        let previous = "旧", next = "新"
+        let previous = "旧</script>", next = "新"
+        var reportedContent = false
         let popup = PopupWebView(content: #"<div id="entries-container"></div>"#, position: .zero,
                                  clearSelection: false, lookupEntries: [entry(previous)],
-                                 onLookupRedirect: { _ in
-                                     // The currently readable card must survive a slow dictionary lookup.
-                                     try? await Task.sleep(for: .milliseconds(160))
-                                     return [entry(next), entry("続き")]
+                                 onFirstContent: { reportedContent = true },
+                                 onLookupRedirect: { query in
+                                     // The earlier request deliberately finishes after the selected word.
+                                     try? await Task.sleep(for: .milliseconds(query == next ? 160 : 300))
+                                     return [entry(query), entry("続き")]
                                  })
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -75,7 +77,7 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
         var webView: WKWebView?
         let deadline = ContinuousClock.now.advanced(by: .seconds(8))
         while ContinuousClock.now < deadline {
-            if let web = findWebView(window),
+            if reportedContent, let web = findWebView(window),
                (try? await web.evaluateJavaScript("document.querySelector('.glossary-content')?.innerText") as? String) == "Definition of " + previous {
                 webView = web
                 break
@@ -93,14 +95,18 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
         let samples = 0, empty = 0, monitoring = true;
         const sample = () => {
             samples++;
-            if (!readable()) empty++;
+            if (!readable() || ![previous, next].includes(head())) empty++;
             if (monitoring) requestAnimationFrame(sample);
         };
         requestAnimationFrame(sample);
-        const link = document.createElement('a');
-        configureGlossaryLink(link, 'a', {href: '?query=' + next}, false);
+        const follow = query => {
+            const link = document.createElement('a');
+            configureGlossaryLink(link, 'a', {href: '?query=' + query}, false);
+            return link.onclick(new Event('click'));
+        };
+        const stale = follow('遅い');
         const before = performance.now();
-        await link.onclick(new Event('click'));
+        await follow(next);
         const nestedMS = performance.now() - before;
         if (head() !== next || !readable()) throw new Error('Blank or mixed card on WK bridge reply');
         if (container.querySelectorAll('.entry').length !== 1) throw new Error('Expected to interrupt an unfinished render');
@@ -109,7 +115,9 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
         window.navigateForward();
         if (head() !== next || !readable()) throw new Error('Blank or mixed Forward frame');
         for (let n = 0; n < 12 && container.querySelectorAll('.glossary-content').length !== 4; n++) await frame();
+        await stale;
         monitoring = false;
+        if (head() !== next) throw new Error('Late old dictionary response replaced the selected word');
         if (container.querySelectorAll('.glossary-content').length !== 4) throw new Error('Missing dictionaries after Forward');
         return {samples, empty, nestedMS};
         """, arguments: ["next": next, "previous": previous], in: nil, contentWorld: .page) as? [String: NSNumber]
