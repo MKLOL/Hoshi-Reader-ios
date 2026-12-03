@@ -468,6 +468,7 @@ final class ZoomPopupUITests: XCTestCase {
         let dog = app.staticTexts["Fixture dog definition"].firstMatch
         XCTAssertTrue(cat.waitForExistence(timeout: 5))
         let catHighlightX = try XCTUnwrap(yellowHighlightCenterX(in: bubble.frame, app: app))
+        let catGlossFrame = cat.frame
         let frame = bubble.frame
         let requestedDog = NSPredicate(format: "label BEGINSWITH %@", "text=犬;")
         for fraction in [0.55, 0.36, 0.72, 0.25] {
@@ -482,6 +483,13 @@ final class ZoomPopupUITests: XCTestCase {
         XCTAssertFalse(cat.exists)
         let dogHighlightX = try XCTUnwrap(yellowHighlightCenterX(in: frame, app: app))
         XCTAssertGreaterThan(dogHighlightX, catHighlightX + 2, "The painted highlight must move from 猫 to 犬")
+        // The optional compositor-recording check uses these actual on-screen locations.
+        func bounds(_ r: CGRect) -> [CGFloat] { [r.minX, r.minY, r.width, r.height] }
+        let geometry: [String: Any] = ["screen": bounds(app.frame), "bubble": bounds(frame),
+            "catGloss": bounds(catGlossFrame), "dogGloss": bounds(dog.frame),
+            "catX": frame.minX + catHighlightX, "dogX": frame.minX + dogHighlightX]
+        let coordinates = try JSONSerialization.data(withJSONObject: geometry)
+        print("SUI_POPUP_FRAME_REGIONS " + String(decoding: coordinates, as: UTF8.self))
     }
 
     @MainActor func testPopupCardsLivePreview() throws {

@@ -326,6 +326,15 @@ struct PopupView: View {
     }
     
     var body: some View {
+        popupBody.transaction { transaction in
+            // A newly selected word must be readable on its first displayed card frame.
+            // The reader's ambient animation otherwise blurs the whole GlassEffectContainer.
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
+    }
+
+    @ViewBuilder private var popupBody: some View {
         if #available(iOS 26, *) {
             GlassEffectContainer {
                 if isVisible, let selectionData, let layout, !content.isEmpty {
