@@ -7,11 +7,11 @@ output="$SCRIPT_OUTPUT_FILE_0"
 target_dir="$SCRIPT_OUTPUT_FILE_1"
 
 if [[ ! -f "$manifest" ]]; then
-    echo "error: Hoshi Core source is missing. Run git submodule update --init." >&2
+    echo "error: Sui Study Core source is missing. Run git submodule update --init." >&2
     exit 1
 fi
 if ! command -v cargo >/dev/null; then
-    echo "error: Install Rust with rustup to build Hoshi Core. See README.md." >&2
+    echo "error: Install Rust with rustup to build Sui Study Core. See README.md." >&2
     exit 1
 fi
 
@@ -21,7 +21,7 @@ for arch in $ARCHS; do
         iphoneos:arm64) target=aarch64-apple-ios ;;
         iphonesimulator:arm64) target=aarch64-apple-ios-sim ;;
         iphonesimulator:x86_64) target=x86_64-apple-ios ;;
-        *) echo "error: Unsupported Hoshi Core target $PLATFORM_NAME:$arch" >&2; exit 1 ;;
+        *) echo "error: Unsupported Sui Study Core target $PLATFORM_NAME:$arch" >&2; exit 1 ;;
     esac
     cargo build --locked --offline --release --lib --manifest-path "$manifest" \
         --target "$target" --target-dir "$target_dir"

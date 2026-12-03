@@ -14,6 +14,8 @@ class FuriganaTests(unittest.TestCase):
         script += (ROOT / "Features/Shared/furigana.js").read_text()
         if popup:
             script += "\nglobal.window = {};\n"
+            for part in ["popup-common", "popup-apple", "popup-readers"]:
+                script += (ROOT / f"Dependencies/SuiStudyCore/apple/Resources/{part}.js").read_text() + "\n"
             script += (ROOT / "Features/Popup/popup.js").read_text()
         script += "\n" + assertions
         subprocess.run(["node", "-e", script], check=True, timeout=10)

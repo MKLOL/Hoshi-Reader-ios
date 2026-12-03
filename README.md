@@ -1,12 +1,12 @@
 <div align="center">
 
-# Sui Manga
+# Sui Manga Reader
 
 ![Language](https://img.shields.io/github/languages/top/Manhhao/Hoshi-Reader)
 ![Platform](https://img.shields.io/badge/platform-iOS-lightgrey)
 ![License](https://img.shields.io/github/license/Manhhao/Hoshi-Reader)
 
-Sui Manga is a Japanese manga and EPUB reader. Its welcome screen offers JMdict English definitions and Jiten word frequencies for offline lookup. The included three-page comic, *The Bookmark Cat*, teaches bubble selection, copying, word lookup and importing Mokuro manga. Choose a folder, ZIP or CBZ with page images and their matching `.mokuro` text file. The sample and its glossary work offline.
+Sui Manga Reader is a Japanese manga and EPUB reader. Its welcome screen offers JMdict English definitions and Jiten word frequencies for offline lookup. The included three-page comic, *The Bookmark Cat*, teaches bubble selection, copying, word lookup and importing Mokuro manga. Choose a folder, ZIP or CBZ with page images and their matching `.mokuro` text file. The sample and its glossary work offline.
 
 The iOS app is based on [Hoshi Reader](https://github.com/Manhhao/Hoshi-Reader). See the [App Store checklist](docs/APP_STORE_CHECKLIST.md) for the release scope and remaining signing and submission work.
 
@@ -36,7 +36,7 @@ The iOS app is based on [Hoshi Reader](https://github.com/Manhhao/Hoshi-Reader).
 3. Run `bash tools/prepare-hoshi-core.sh` to fetch the locked Rust dependencies.
 4. Open `Hoshi Reader.xcodeproj` in Xcode.
 
-The Android submodule pins the source for Hoshi Core, which Xcode builds for the
+The SuiStudyCore submodule pins the shared study library, which Xcode builds for the
 selected destination. To adopt a tested shared-core change, update the submodule
 revision and run step 3 again.
 
@@ -64,7 +64,7 @@ If you're planning on contributing a feature or significant change, please open 
 
 ## Issues
 
-Report fork-specific issues to the Sui Manga maintainer.
+Report fork-specific issues to the Sui Manga Reader maintainer.
 
 ## Special Thanks
 

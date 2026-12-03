@@ -17,6 +17,34 @@ nonisolated final class StatisticsDayParityTests: XCTestCase {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }
+    @MainActor func testGoalHistoryMigratesTheSavedMinimumAndSurvivesReload() {
+        let suite = "GoalHistory." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(7, forKey: ReadingDay.goalKey)
+        let first = StatisticsPreferencesStore.updated(StatisticsPreferencesStore.load(defaults: defaults),
+            goal: 15, now: date("2026-12-04", 2, 59))
+        StatisticsPreferencesStore.save(first, defaults: defaults)
+        let second = StatisticsPreferencesStore.updated(StatisticsPreferencesStore.load(defaults: defaults),
+            goal: 5, now: date("2026-12-04", 3))
+        StatisticsPreferencesStore.save(second, defaults: defaults)
+        let restored = StatisticsPreferencesStore.load(defaults: defaults)
+        let days = [("01", 419.0), ("02", 420.0), ("03", 899.0), ("04", 300.0)].map { day, seconds in
+            DailyReading(date: date("2026-12-" + day), seconds: seconds, characters: 0)
+        }
+        let history = restored.goalHistory ?? ""
+        let third = ReadingStreakRules.run(days, minimumSeconds: 300, through: days[2].date, today: days[2].date,
+                                           calendar: calendar, history: history).progress
+        XCTAssertEqual(third.todayGoal, 900)
+        XCTAssertEqual(third.current, 1)
+        XCTAssertEqual(third.qualifyingDays, 1)
+        let fourth = ReadingStreakRules.run(days, minimumSeconds: 300, through: days[3].date, today: days[3].date,
+                                            calendar: calendar, history: history).progress
+        XCTAssertEqual(fourth.todayGoal, 300)
+        XCTAssertEqual(fourth.qualifyingDays, 2)
+        XCTAssertEqual(fourth.longest, 1)
+    }
+
     func testOldHoursRebasedOutsideTheirRowUseTheSavedDateWithoutCreatingAnExtraDay() {
         var legacy = row("2026-01-10", seconds: 720,
             hours: ["2026-01-10T18:00": 120, "2026-01-11T07:00": 600])

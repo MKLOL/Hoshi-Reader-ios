@@ -21,7 +21,7 @@ struct SyncView: View {
                 Toggle("Enable", isOn: $userConfig.enableSync)
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sync bookmarks and statistics with ッツ Reader or between Sui Manga devices via Google Drive.")
+                    Text("Sync bookmarks and statistics with ッツ Reader or between Sui Manga Reader devices via Google Drive.")
                     if userConfig.enableSync {
                         Text("A **[Google Cloud project](https://github.com/ttu-ttu/ebook-reader?tab=readme-ov-file#storage-sources)** is necessary for syncing.")
                         Text("1. After the initial setup, create another **OAuth client ID** in the same project.")

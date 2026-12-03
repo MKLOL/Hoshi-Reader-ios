@@ -129,22 +129,18 @@ struct PopupWebView: UIViewRepresentable {
         return js
     }()
 
-    private static let popupJs: String = {
+    static let sharedPopup = try! HoshiCore.call("dictionary.popup", payload: ["platform": "ios"]) as! [String: String]
+
+    static let popupJs: String = {
         guard let url = Bundle.main.url(forResource: "popup", withExtension: "js"),
               let js = try? String(contentsOf: url, encoding: .utf8) else {
             return ""
         }
-        return js
+        return sharedPopup["script"]! + "\n" + js
     }()
-    
-    private static let popupCss: String = {
-        guard let url = Bundle.main.url(forResource: "popup", withExtension: "css"),
-              let css = try? String(contentsOf: url, encoding: .utf8) else {
-            return ""
-        }
-        return css
-    }()
-    
+
+    private static let popupCss = sharedPopup["style"]!
+
     private static let swipeDismissJs = """
     (function() {
         if (!window.swipeThreshold) {

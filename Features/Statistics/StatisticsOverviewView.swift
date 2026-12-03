@@ -118,6 +118,7 @@ private struct StreakSections: View {
     let calendar: Calendar
     /// The goal while the slider moves; saving (and syncing) happens when it is released.
     @State private var draftGoal: Double?
+    @AppStorage(StatisticsPreferencesStore.historyKey) private var goalHistory = ""
     @AppStorage(ReadingDay.goalKey) private var goal = 10
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title2) private var flameSize = 34
@@ -131,9 +132,9 @@ private struct StreakSections: View {
     var body: some View {
         let goalMinutes = ReadingDay.normalizedGoal(goal)
         let maximumMinutes = max(120, goalMinutes)
-        let goalSeconds = Double(goalMinutes) * 60
         let streak = ReadingStreakCache.shared.compute(older: days.older, recent: days.recent, historyRevision: days.revision,
-            minimumSeconds: goalSeconds, today: readingDate, calendar: calendar)
+            minimumSeconds: Double(goalMinutes) * 60, today: readingDate, calendar: calendar, history: goalHistory)
+        let goalSeconds = streak.todayGoal
         let todaySeconds = streak.todaySeconds
         let reached = todaySeconds >= goalSeconds
         let onGoal = streak.qualifyingDays

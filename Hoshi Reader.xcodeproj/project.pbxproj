@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		FE1200010000000000000002 /* YomitanDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE1200010000000000000001; };
 		17BD49237BCE6C5B3EA256DB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB85D2068BD83A02D2382159 /* Foundation.framework */; };
 		482B74F22F4664CB00398222 /* SwiftUIIntrospect in Frameworks */ = {isa = PBXBuildFile; productRef = 482B74F12F4664CB00398222 /* SwiftUIIntrospect */; };
 		48568A5B2F1E7F5C00F9C126 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 48568A462F1E7F5C00F9C126 /* Assets.xcassets */; };
@@ -77,6 +78,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		FE1200010000000000000001 /* YomitanDownload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = YomitanDownload.swift; path = apple/YomitanDownload.swift; sourceTree = HOSHI_CORE_SOURCE; };
 		FD3BCB23D1FB45B1866D45D1 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		1AF21FD83BC8A779CCA7B886 /* SyncIntegrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncIntegrationTests.swift; sourceTree = "<group>"; };
 		23DA282F95004DD15997F902 /* CloudMangaParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CloudMangaParityTests.swift; sourceTree = "<group>"; };
@@ -374,7 +376,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 48107AC22F114021009E12D1 /* Build configuration list for PBXNativeTarget "Hoshi Reader" */;
 			buildPhases = (
-				90D100000000000000000001 /* Build Hoshi Core */,
+				90D100000000000000000001 /* Build Sui Study Core */,
 				48107AB32F114021009E12D1 /* Sources */,
 				48107AB42F114021009E12D1 /* Frameworks */,
 				48107AB52F114021009E12D1 /* Resources */,
@@ -490,7 +492,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		90D100000000000000000001 /* Build Hoshi Core */ = {
+		90D100000000000000000001 /* Build Sui Study Core */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -500,6 +502,17 @@
 				"$(HOSHI_CORE_SOURCE)/Cargo.lock",
 				"$(HOSHI_CORE_SOURCE)/Cargo.toml",
 				"$(HOSHI_CORE_SOURCE)/include/hoshi_core.h",
+				"$(HOSHI_CORE_SOURCE)/native/include/sui_study.h",
+				"$(HOSHI_CORE_SOURCE)/native/study.cpp",
+				"$(HOSHI_CORE_SOURCE)/apple/Resources/dictionaries.json",
+				"$(HOSHI_CORE_SOURCE)/apple/Resources/popup-apple.js",
+				"$(HOSHI_CORE_SOURCE)/apple/Resources/popup-common.js",
+				"$(HOSHI_CORE_SOURCE)/apple/Resources/popup-kana.js",
+				"$(HOSHI_CORE_SOURCE)/apple/Resources/popup-readers.js",
+				"$(HOSHI_CORE_SOURCE)/apple/Resources/popup.css",
+				"$(HOSHI_CORE_SOURCE)/build.rs",
+				"$(HOSHI_CORE_SOURCE)/src/goals.rs",
+				"$(HOSHI_CORE_SOURCE)/src/dictionary.rs",
 				"$(HOSHI_CORE_SOURCE)/src/conflicts.rs",
 				"$(HOSHI_CORE_SOURCE)/src/lib.rs",
 				"$(HOSHI_CORE_SOURCE)/src/manga.rs",
@@ -507,7 +520,7 @@
 				"$(HOSHI_CORE_SOURCE)/src/streak.rs",
 				"$(HOSHI_CORE_SOURCE)/src/sync.rs",
 			);
-			name = "Build Hoshi Core";
+			name = "Build Sui Study Core";
 			outputPaths = (
 				"$(TARGET_TEMP_DIR)/libhoshi_core.a",
 				"$(TARGET_TEMP_DIR)/hoshi-core",
@@ -523,6 +536,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FE1200010000000000000002 /* YomitanDownload.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -694,7 +708,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				HOSHI_CORE_SOURCE = "$(SRCROOT)/Dependencies/HoshiReaderAndroid/shared/hoshi-core";
+				HOSHI_CORE_SOURCE = "$(SRCROOT)/Dependencies/SuiStudyCore";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -756,7 +770,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				HOSHI_CORE_SOURCE = "$(SRCROOT)/Dependencies/HoshiReaderAndroid/shared/hoshi-core";
+				HOSHI_CORE_SOURCE = "$(SRCROOT)/Dependencies/SuiStudyCore";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -782,7 +796,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "HoshiReader-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
+				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga Reader";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
@@ -826,7 +840,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "HoshiReader-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga";
+				INFOPLIST_KEY_CFBundleDisplayName = "Sui Manga Reader";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;

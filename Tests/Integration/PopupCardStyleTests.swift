@@ -9,8 +9,8 @@ nonisolated final class PopupCardStyleTests: XCTestCase {
             let url = try XCTUnwrap(Bundle.main.url(forResource: name, withExtension: ext))
             return try String(contentsOf: url, encoding: .utf8)
         }
-        let css = try asset("popup", "css")
-        let popupJs = try asset("furigana", "js") + "\n" + asset("popup", "js")
+        let css = PopupWebView.sharedPopup["style"]!
+        let popupJs = try asset("furigana", "js") + "\n" + PopupWebView.popupJs
         let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 360))
         let checked = try await web.callAsyncJavaScript("""
         const style = document.createElement('style');

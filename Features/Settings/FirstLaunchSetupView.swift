@@ -23,7 +23,7 @@ struct FirstLaunchSetupView: View {
                 .padding(padding)
                 .frame(maxWidth: .infinity)
             }
-            .navigationTitle("Welcome to Sui Manga")
+            .navigationTitle("Welcome to Sui Manga Reader")
             .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled()
@@ -117,7 +117,7 @@ struct PrivacyPolicyView: View {
     var body: some View {
         List {
             Section("Your library") {
-                Text("Sui Manga stores your imported books, dictionaries and reading history on this device. The tutorial and its glossary work offline.")
+                Text("Sui Manga Reader stores your imported books, dictionaries and reading history on this device. The tutorial and its glossary work offline.")
             }
             Section("iCloud reading statistics") {
                 Text("If you turn on iCloud in Statistics, reading totals are stored in your private iCloud account and merged across your devices. Records use a hashed book identifier and include dates, time zones, per-installation identifiers, reading time and reading counts. Your book pages, titles, looked-up words and credentials stay out of these records. You can turn off syncing in Statistics.")
@@ -129,7 +129,7 @@ struct PrivacyPolicyView: View {
             }
             Section("Usage reporting and diagnostics") {
                 Text("Optional usage reporting sends a random installation identifier, app and device details and aggregate settings and counts to dragos.games. Reports exclude titles and reading text. The server expires inactive installation records and old activity after 400 days. Turn reporting off in Advanced to stop sending and clear the local identifier.")
-                Text("Diagnostics stay on your device unless you share them. Sui Manga does not use advertising or cross-app tracking.")
+                Text("Diagnostics stay on your device unless you share them. Sui Manga Reader does not use advertising or cross-app tracking.")
             }
             Section("Privacy contact") {
                 Text("Email ristachedragos@gmail.com for privacy questions or to request deletion of hosted data. Leave tokens and API keys out of the message.")

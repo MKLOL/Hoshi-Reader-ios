@@ -106,7 +106,7 @@ nonisolated final class RuntimeRegressionTests: XCTestCase {
             DiagnosticEvent(kind: .pageProcess, time: start, version: "1.0 (1)", title: "Manga page process ended", details: ["On screen: yes"]),
             DiagnosticEvent(kind: .crash, time: start, version: "1.0 (1)", title: "EXC_CRASH (SIGABRT)", details: ["iOS: 27.0"], trace: long)])
         XCTAssertEqual(report.sections.map { String($0.prefix(while: { $0 != "\n" })) },
-                       ["Sui Manga Diagnostics", "Captured Crash 1", "Crash 1", "Page Restart 1"])
+                       ["Sui Manga Reader Diagnostics", "Captured Crash 1", "Crash 1", "Page Restart 1"])
         XCTAssertTrue(report.sections[0].hasSuffix("Bundle: com.example.hoshi\nVersion: 1.0 (1)\niOS: 27.0.0\nDevice: iPad14,1"))
         XCTAssertTrue(report.sections[2].contains("Time: 2027-01-15T08:00:00Z\nVersion: 1.0 (1)\nEXC_CRASH (SIGABRT)\niOS: 27.0\nTrace:\naaaa"))
         XCTAssertTrue(report.sections[2].contains("[trace truncated"))

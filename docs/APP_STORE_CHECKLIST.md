@@ -1,4 +1,4 @@
-# Sui Manga App Store submission
+# Sui Manga Reader App Store submission
 
 Release candidate 1.2.0 (12) · iOS 18 or later · iPhone and iPad · `com.ristache.sui`
 
@@ -12,7 +12,7 @@ Release candidate 1.2.0 (12) · iOS 18 or later · iPhone and iPad · `com.rista
 
 | Field | English listing |
 | --- | --- |
-| Name | Sui Manga |
+| Name | Sui Manga Reader |
 | Subtitle | Japanese Manga Reader |
 | Primary category | Books |
 | Keywords | Japanese,manga,dictionary,reader,Mokuro,furigana,offline,EPUB,CBZ,kanji,vocabulary |

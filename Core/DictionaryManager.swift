@@ -235,10 +235,13 @@ class DictionaryManager {
         }
     }
     
-    nonisolated private static let recommendedDictionaries: [(name: String, url: String, type: DictionaryType)] = [
-        ("JMdict", "https://github.com/yomidevs/jmdict-yomitan/releases/latest/download/JMdict_english.json", .term),
-        ("Jiten", "https://api.jiten.moe/api/frequency-list/index", .frequency),
-    ]
+    nonisolated private static let recommendedDictionaries: [(name: String, url: String, type: DictionaryType)] = {
+        let catalog = try! HoshiCore.call("dictionary.catalog", payload: [:]) as! [[String: Any]]
+        return catalog.filter { $0["starter"] as? Bool == true }.map {
+            ($0["name"] as! String, ($0["appleIndexUrl"] ?? $0["indexUrl"]) as! String,
+             $0["type"] as? String == "Frequency" ? .frequency : .term)
+        }
+    }()
 
     private func hasRecommendedDictionary(from source: String, type: DictionaryType) -> Bool {
         let dictionaries = type == .term ? termDictionaries : frequencyDictionaries

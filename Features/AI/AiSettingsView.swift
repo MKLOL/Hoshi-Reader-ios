@@ -90,7 +90,7 @@ struct AiSettingsView: View {
             } header: {
                 Text("\(provider.displayName) API key")
             } footer: {
-                Text("Enabling translations allows Sui Manga to send the text or panel image you select and your prompt to \(provider.displayName) when you request a translation. The provider may charge your account. Your key stays in this device’s Keychain. Remove it to turn off sharing.")
+                Text("Enabling translations allows Sui Manga Reader to send the text or panel image you select and your prompt to \(provider.displayName) when you request a translation. The provider may charge your account. Your key stays in this device’s Keychain. Remove it to turn off sharing.")
             }
 
             Section {

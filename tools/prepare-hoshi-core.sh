@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 
-dependency=Dependencies/HoshiReaderAndroid
-source_dir="${HOSHI_CORE_SOURCE:-$dependency/shared/hoshi-core}"
+dependency=Dependencies/SuiStudyCore
+source_dir="${HOSHI_CORE_SOURCE:-$dependency}"
 if [[ -z "${HOSHI_CORE_SOURCE:-}" ]]; then
     git submodule update --init -- "$dependency"
 fi

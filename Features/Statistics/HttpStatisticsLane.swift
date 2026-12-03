@@ -19,6 +19,7 @@ nonisolated struct HttpStatisticsPreferences: Codable, Equatable {
     var streakMinimumMinutes: Int
     var dayResetHour: Int
     var updatedAt: Int64
+    var goalHistory: String? = nil
     var timeZone: String? = nil
 }
 
@@ -124,6 +125,7 @@ nonisolated enum HttpStatisticsDecode {
 }
 
 @MainActor enum StatisticsPreferencesStore {
+    nonisolated static let historyKey = "statistics.goalHistory"
     static let stampKey = "statistics.preferencesUpdatedAt"
     // Retain this preference on the wire for peers that still count in a shared zone.
     nonisolated static let zoneKey = "statistics.timeZone"
@@ -133,7 +135,7 @@ nonisolated enum HttpStatisticsDecode {
         let zone = defaults.string(forKey: zoneKey)
         var stamp = (defaults.object(forKey: stampKey) as? NSNumber)?.int64Value ?? 0
         if stamp == 0 && (goal != 10 || reset != 3 || zone != nil) { stamp = 1 }
-        return HttpStatisticsPreferences(streakMinimumMinutes: goal, dayResetHour: reset, updatedAt: stamp, timeZone: zone)
+        return HttpStatisticsPreferences(streakMinimumMinutes: goal, dayResetHour: reset, updatedAt: stamp, goalHistory: defaults.string(forKey: historyKey), timeZone: zone)
     }
     static func normalize(_ value: HttpStatisticsPreferences) -> HttpStatisticsPreferences {
         var normalized = value
@@ -147,6 +149,7 @@ nonisolated enum HttpStatisticsDecode {
     }
     static func save(_ value: HttpStatisticsPreferences, defaults: UserDefaults = .standard) {
         let value = normalize(value)
+        defaults.set(value.goalHistory, forKey: historyKey)
         defaults.set(value.streakMinimumMinutes, forKey: ReadingDay.goalKey)
         defaults.set(value.dayResetHour, forKey: ReadingDay.resetKey)
         defaults.set(value.updatedAt, forKey: stampKey)
@@ -155,16 +158,29 @@ nonisolated enum HttpStatisticsDecode {
         NotificationCenter.default.post(name: .readingStatisticsChanged, object: nil)
     }
     static func choose(goal: Int? = nil, reset: Int? = nil) {
-        var value = load()
-        let old = value
+        let old = load()
+        let value = updated(old, goal: goal, reset: reset, now: Date())
+        guard value != old else { return }
+        save(value)
+        HttpStatisticsLane.shared.schedule(flush: true)
+    }
+    static func updated(_ old: HttpStatisticsPreferences, goal: Int? = nil, reset: Int? = nil,
+                        now: Date) -> HttpStatisticsPreferences {
+        var value = old
         if let goal { value.streakMinimumMinutes = goal }
         if let reset { value.dayResetHour = reset }
         value.streakMinimumMinutes = ReadingDay.normalizedGoal(value.streakMinimumMinutes)
         value.dayResetHour = min(23, max(0, value.dayResetHour))
-        guard value != old else { return }
-        value.updatedAt = max(Int64(Date().timeIntervalSince1970 * 1000), value.updatedAt == .max ? .max : value.updatedAt + 1)
-        save(value)
-        HttpStatisticsLane.shared.schedule(flush: true)
+        guard value != old else { return old }
+        value.updatedAt = max(Int64(now.timeIntervalSince1970 * 1000), value.updatedAt == .max ? .max : value.updatedAt + 1)
+        if old.streakMinimumMinutes != value.streakMinimumMinutes {
+            let day = ReadingDay.key(ReadingDay.today(at: now, resetHour: value.dayResetHour))
+            value.goalHistory = try! HoshiCore.call("streak.edit-goal", payload: [
+                "history": old.goalHistory ?? "", "day": day, "old": old.streakMinimumMinutes,
+                "new": value.streakMinimumMinutes, "stamp": value.updatedAt,
+            ]) as? String
+        }
+        return value
     }
 }
 
@@ -613,8 +629,31 @@ nonisolated struct HttpStatisticsDisk: Sendable {
                 Self.parse(key).map { ($0.device, value) }
             }
             let selection = try StatisticsPreferenceSelection.rank(choices, local: local, deviceId: own.id)
+            let winner = selection.outranksLocal ? selection.newest ?? local : local
+            let histories = (choices.map { $0.1.goalHistory } + [local.goalHistory]).compactMap { $0 }.filter { !$0.isEmpty }
+            var mergedHistory: String?
+            var mergedGoal = winner.streakMinimumMinutes
+            if !histories.isEmpty {
+                var payload: [String: Any] = ["histories": histories]
+                if winner.goalHistory?.isEmpty != false, winner.updatedAt > 1 {
+                    let clock = Date(timeIntervalSince1970: Double(winner.updatedAt) / 1000)
+                    let zone = TimeZone(identifier: winner.timeZone ?? "America/New_York") ?? TimeZone(identifier: "America/New_York")!
+                    let calendar = StatisticsZone.calendar(zone: zone)
+                    payload["day"] = ReadingDay.key(ReadingDay.date(at: clock, resetHour: winner.dayResetHour, calendar: calendar), calendar: calendar)
+                    payload["minutes"] = winner.streakMinimumMinutes
+                    payload["stamp"] = winner.updatedAt
+                }
+                guard let result = try HoshiCore.call("streak.merge-goals", payload: payload) as? [String: Any],
+                      let history = result["history"] as? String, let minutes = result["minutes"] as? Int else {
+                    throw HoshiCore.Failure(reason: "Invalid shared goal history")
+                }
+                mergedHistory = history.isEmpty ? nil : history
+                if minutes > 0 { mergedGoal = minutes }
+            }
             var zone = selection.zone
             if selection.outranksLocal, var chosen = selection.newest {
+                chosen.goalHistory = mergedHistory
+                chosen.streakMinimumMinutes = mergedGoal
                 chosen.timeZone = chosen.timeZone ?? local.timeZone
                 chosen = StatisticsPreferencesStore.normalize(chosen)
                 if chosen != local {
@@ -624,8 +663,10 @@ nonisolated struct HttpStatisticsDisk: Sendable {
                 }
             }
             // Old peers omit the zone; retain the newest explicit zone independently.
-            if let zone, zone != local.timeZone {
-                local.timeZone = zone
+            if local.goalHistory != mergedHistory || local.streakMinimumMinutes != mergedGoal || (zone != nil && zone != local.timeZone) {
+                local.goalHistory = mergedHistory
+                local.streakMinimumMinutes = mergedGoal
+                local.timeZone = zone ?? local.timeZone
                 StatisticsPreferencesStore.save(local, defaults: defaults)
             }
             let settingsKey = Self.prefix + own.id + "/settings.json", settingsBody = try encode(local)
@@ -677,6 +718,6 @@ nonisolated struct HttpStatisticsDisk: Sendable {
     private func settledSignature(_ disk: HttpStatisticsDisk, _ listed: [String: String]) -> String {
         let preferences = StatisticsPreferencesStore.load(defaults: defaults)
         let server = listed.sorted { $0.key < $1.key }.map { $0.key + "=" + $0.value }.joined(separator: "\n")
-        return sha(Data((disk.digest + "\n\(preferences.streakMinimumMinutes)|\(preferences.dayResetHour)|\(preferences.updatedAt)|\(preferences.timeZone ?? "")\n" + server).utf8))
+        return sha(Data((disk.digest + "\n\(preferences.streakMinimumMinutes)|\(preferences.dayResetHour)|\(preferences.updatedAt)|\(preferences.timeZone ?? "")|\(preferences.goalHistory ?? "")\n" + server).utf8))
     }
 }
