@@ -87,9 +87,7 @@ function configureGlossaryLink(element, tagName, node, exporting) {
             element.onclick = async (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                const generation = renderGeneration;
-                const entries = await webkit.messageHandlers.lookupRedirect.postMessage(query);
-                if (generation === renderGeneration && entries?.length) redirect(entries);
+                await openPopupLookupLink(query);
             };
         }
     }
