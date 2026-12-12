@@ -89,6 +89,39 @@ final class ReadingPositionRepository {
             if let data = try? JSONEncoder().encode(Identity(deviceId: self.device.id, origin: origin)) { try? data.write(to: file, options: .atomic) }
         }
     }
+    // The old journal cannot be assigned to either book. Its recovery copy also
+    // marks the old map key across restarts, even when only a queued bookmark existed.
+    private var ambiguousDirectory: URL { directory.appendingPathComponent("ambiguous", isDirectory: true) }
+    private(set) lazy var ambiguousIDs: Set<String> = {
+        let files = (try? FileManager.default.contentsOfDirectory(at: ambiguousDirectory, includingPropertiesForKeys: nil)) ?? []
+        return Set(files.filter { $0.pathExtension == "json" }.map { $0.deletingPathExtension().lastPathComponent })
+    }()
+
+    func quarantineCollisions(_ ids: Set<String>) throws {
+        let files = FileManager.default
+        for id in ids {
+            guard ReadingPositionProtocol.validID(id) else { throw ReadingPositionProtocolError.invalidJournal }
+            let original = fileURL(id)
+            let target = ambiguousDirectory.appendingPathComponent(id + ".json")
+            try files.createDirectory(at: ambiguousDirectory, withIntermediateDirectories: true)
+            if files.fileExists(atPath: original.path) {
+                let backup = files.fileExists(atPath: target.path) ? target.appendingPathExtension(UUID().uuidString) : target
+                try files.moveItem(at: original, to: backup)
+            } else if !files.fileExists(atPath: target.path) {
+                try Data().write(to: target, options: .atomic)
+            } else { continue }
+            ambiguousIDs.insert(id)
+            cached[id] = nil; cachedWinners[id] = nil; cachedStamps[id] = nil
+            ownIndex?[id] = nil; sessions[id] = nil
+            journalFragments.discard(bookId: id)
+            indexGeneration += 1
+        }
+    }
+
+    func ambiguousKeys<S: Sequence>(excluding active: S) -> Set<String> where S.Element == String {
+        ambiguousIDs.isEmpty ? [] : ambiguousIDs.subtracting(active)
+    }
+
     func open(bookId: String, root: URL) -> ReadingPositionSession {
         let state = observing(bookId: bookId, root: root)
         let winner = (try? persist(state, root: root)) ?? state.winner
@@ -435,6 +468,7 @@ final class ReadingPositionRepository {
         try? FileManager.default.removeItem(at: directory)
         cached = [:]; cachedWinners = [:]; cachedStamps = [:]; ownIndex = nil; sessions = [:]; sequence = 0
         journalFragments = JournalFragments()
+        ambiguousIDs = []
         indexGeneration += 1
         origin = UUID().uuidString.lowercased()
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

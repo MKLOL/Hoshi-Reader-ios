@@ -26,7 +26,8 @@ enum HttpSyncActiveBooks { static func contains(_ id: String) -> Bool { false } 
 struct HttpSyncLocalLibrary {
  struct Book { let metadata: BookMetadata; let root: URL?; let bookmarkModified: Date? }
  let books: [Book]
- static func scan(booksDirectory: URL) async -> HttpSyncLocalLibrary { .init(books: []) }
+ var retired: Set<String> = []
+ static func scan(booksDirectory: URL, positions: ReadingPositionRepository? = nil) async -> HttpSyncLocalLibrary { .init(books: []) }
 }
 extension Sequence where Element == UInt8 { var lowercaseHex: String { map { String(format: "%02x", $0) }.joined() } }
 extension Notification.Name { static let httpSyncBookmarkApplied = Notification.Name("bookmark-applied") }

@@ -17,7 +17,7 @@ nonisolated let httpSyncBooksMapKey = "sync/maps/books.json"
 /// made scrolling stall every poll in large libraries.
 nonisolated struct HttpSyncLocalLibrary: Sendable {
     struct Book: Sendable {
-        let metadata: BookMetadata
+        var metadata: BookMetadata
         let root: URL?
         let bookmark: Bookmark?
         let bookmarkModified: Date?
@@ -25,9 +25,10 @@ nonisolated struct HttpSyncLocalLibrary: Sendable {
         let payloadDirty: Bool
     }
     let books: [Book]
+    var retired: Set<String> = []
     var metadata: [BookMetadata] { books.map(\.metadata) }
 
-    @concurrent static func scan(booksDirectory: URL) async -> HttpSyncLocalLibrary {
+    @concurrent static func scan(booksDirectory: URL, positions: ReadingPositionRepository? = nil) async -> HttpSyncLocalLibrary {
         let decoder = JSONDecoder(), codec = HttpSyncPayloadCodec()
         let folders = (try? FileManager.default.contentsOfDirectory(
             at: booksDirectory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? []
@@ -45,7 +46,12 @@ nonisolated struct HttpSyncLocalLibrary: Sendable {
                               payloadSha: root.flatMap { codec.cachedPayloadSha(bookRoot: $0) },
                               payloadDirty: root.map { codec.hasPayloadContentDirty(bookRoot: $0) } ?? false))
         }
-        return HttpSyncLocalLibrary(books: books)
+        // A poll can run before or during the first shelf load. Read the marker
+        // on the main actor *after* the files so a half-written split is recoverable.
+        let quarantined = await positions?.ambiguousIDs ?? []
+        let (resolved, retired) = separatingLegacySyncIds(books.map(\.metadata), quarantined: quarantined)
+        for i in books.indices { books[i].metadata = resolved[i] }
+        return HttpSyncLocalLibrary(books: books, retired: retired)
     }
 }
 
@@ -184,11 +190,16 @@ final class HttpSyncBatchState {
         ?? UUID().uuidString.lowercased()
 
     private let booksDirectory: URL?
+    private let positions: ReadingPositionRepository
     private let scanLibrary: @Sendable (URL) async -> HttpSyncLocalLibrary
 
-    init(booksDirectory: URL? = nil, scanLibrary: @escaping @Sendable (URL) async -> HttpSyncLocalLibrary = { await HttpSyncLocalLibrary.scan(booksDirectory: $0) }) {
+    init(booksDirectory: URL? = nil, positions: ReadingPositionRepository = .shared,
+         scanLibrary: (@Sendable (URL) async -> HttpSyncLocalLibrary)? = nil) {
         self.booksDirectory = booksDirectory
-        self.scanLibrary = scanLibrary
+        self.positions = positions
+        self.scanLibrary = scanLibrary ?? { directory in
+            await HttpSyncLocalLibrary.scan(booksDirectory: directory, positions: positions)
+        }
         if let books = booksDirectory ?? (try? BookStorage.getBooksDirectory()) {
             HttpSyncPayloadCodec().recoverInterruptedReplacements(booksDirectory: books)
         }
@@ -356,6 +367,8 @@ final class HttpSyncBatchState {
         let library = await scanLibrary(booksDirectory)
         try ensureCurrent(stillCurrent)
         let localBooks = library.metadata
+        try positions.quarantineCollisions(library.retired)
+        let ambiguous = positions.ambiguousKeys(excluding: localBooks.lazy.compactMap { syncId(for: $0) })
         let local = merge(remote: localBookmarkEntries(library.books.map { ($0.metadata, $0.bookmark) }), local: pendingEntries(captured))
         let downloaded = try applyRemoteWinners(remote: remote, local: local, books: localBooks)
         let deviceKey = bookmarkMapKey(deviceId())
@@ -367,6 +380,8 @@ final class HttpSyncBatchState {
             if newerThanRemote && newerThanOwned { owned[id] = entry }
         }
 
+        // The old key can survive in any of the outbox, cached shard or device's server shard.
+        for key in ambiguous { owned[key] = nil }
         var ownEtag = bookmarkMetas.first(where: { $0.key == deviceKey })?.etag
         var uploaded = 0
         if owned != serverOwned {
@@ -382,7 +397,8 @@ final class HttpSyncBatchState {
         }
         let completed = Dictionary(uniqueKeysWithValues: captured.map { ($0.key, $0.mutationId) })
         savePending(loadPending().filter { completed[$0.key] != $0.mutationId })
-        let latest = loadState(scope: scope)
+        var latest = loadState(scope: scope)
+        for key in ambiguous { latest.ownedBookmarks[key] = nil }
         let acknowledgedLegacy = legacyChangedBeforeWrites
             ? before.legacyEtags
             : legacyKeyEtags
@@ -448,6 +464,8 @@ final class HttpSyncBatchState {
         let library = await scanLibrary(directory)
         try ensureCurrent(stillCurrent)
         let localBooks = library.metadata
+        try positions.quarantineCollisions(library.retired)
+        let ambiguous = positions.ambiguousKeys(excluding: localBooks.lazy.compactMap { syncId(for: $0) })
         // The preflight fetched every shard before the reconcile imported remote-only books, so
         // it could not place their positions yet. Apply the newest known position to the books
         // that exist now; otherwise a fresh install's first "Sync now" leaves each imported book
@@ -458,7 +476,8 @@ final class HttpSyncBatchState {
             books: localBooks
         )
         let local = readLocalBookmarks(books: localBooks)
-        let owned = merge(remote: merge(remote: before.ownedBookmarks, local: local), local: pendingEntries(captured))
+        var owned = merge(remote: merge(remote: before.ownedBookmarks, local: local), local: pendingEntries(captured))
+        for key in ambiguous { owned[key] = nil }
         var books: [String: String] = [:]
         for book in library.books {
             if let id = syncId(for: book.metadata), let hash = book.payloadSha { books[id] = hash }

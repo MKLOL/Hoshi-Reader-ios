@@ -57,11 +57,18 @@ nonisolated func deriveSyncId(_ title: String?) -> String? {
 nonisolated func deriveSyncId(_ title: String?, folderName: String?) -> String? {
     guard let base = deriveSyncId(title) else { return nil }
     let folder = (folderName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !folder.isEmpty, let folderDerived = deriveSyncId(folder), folderDerived != base else {
+    // 青い空 1 and 赤い海 1 both have the legacy ASCII slug "1". Include the
+    // original title when non-ASCII text would otherwise be discarded.
+    let raw = (title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let hash: String
+    if !folder.isEmpty, deriveSyncId(folder) != base {
+        hash = shortTitleHash(folder)
+    } else if raw.utf8.contains(where: { $0 > 127 }),
+              raw.utf8.contains(where: { (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) }) {
+        hash = shortTitleHash(raw.precomposedStringWithCanonicalMapping)
+    } else {
         return base
     }
-
-    let hash = shortTitleHash(folder)
     let prefixLength = syncIdMaxSegmentLength - hash.count - 1
     var prefix = trimUnderscores(String(base.prefix(max(1, prefixLength))))
     if prefix.isEmpty { prefix = "book" }
@@ -71,6 +78,36 @@ nonisolated func deriveSyncId(_ title: String?, folderName: String?) -> String? 
 /// Returns the stable sync id for a metadata record, backfilling legacy records from title+folder.
 nonisolated func syncId(for metadata: BookMetadata) -> String? {
     metadata.syncId ?? deriveSyncId(metadata.title, folderName: metadata.folder)
+}
+
+/// A lone persisted ID remains authoritative. When multiple books hold the same old
+/// title slug, use the individual bookmark files without copying their shared journal.
+nonisolated func separatingLegacySyncIds(_ books: [BookMetadata], quarantined: Set<String> = [])
+    -> (books: [BookMetadata], retired: Set<String>) {
+    var known = Set<String>(), duplicates = Set<String>()
+    for book in books {
+        if let id = syncId(for: book), !known.insert(id).inserted { duplicates.insert(id) }
+    }
+    // A crash between metadata writes can leave just one old slug. Resume only
+    // when both the quarantine marker and an already migrated sibling confirm it.
+    if !quarantined.isDisjoint(with: known) {
+        for book in books {
+            guard let id = book.syncId, let slug = deriveSyncId(book.title), id != slug,
+                  quarantined.contains(slug), known.contains(slug),
+                  id == deriveSyncId(book.title, folderName: book.folder) else { continue }
+            duplicates.insert(slug)
+        }
+    }
+    guard !duplicates.isEmpty else { return (books, []) }
+    let resolved = books.map { book in
+        guard let id = book.syncId, duplicates.contains(id), id == deriveSyncId(book.title),
+              let resolved = deriveSyncId(book.title, folderName: book.folder), resolved != id else { return book }
+        var updated = book
+        updated.syncId = resolved
+        return updated
+    }
+    // An explicit server key still owned by another book must stay live.
+    return (resolved, duplicates.subtracting(resolved.compactMap { syncId(for: $0) }))
 }
 
 nonisolated private func collapseUnderscores(_ s: String) -> String {

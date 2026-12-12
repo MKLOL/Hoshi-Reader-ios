@@ -30,7 +30,11 @@ final class HttpReadingPositionLane {
     /// The sync index file as last read or written, so an unchanged index is neither decoded nor
     /// rewritten on every poll.
     private var indexFile: (data: Data, scoped: Scoped)?
-    init(store: ReadingPositionRepository) { self.store = store }
+    private let booksDirectory: URL?
+    init(store: ReadingPositionRepository, booksDirectory: URL? = nil) {
+        self.store = store
+        self.booksDirectory = booksDirectory
+    }
 
     func run(transport: HttpSyncKvTransport, listing: [String: HttpSyncKvKeyMeta], scope: String,
              stillCurrent: @escaping @MainActor () -> Bool = { true }) async -> Outcome {
@@ -38,9 +42,13 @@ final class HttpReadingPositionLane {
         defer { if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() } }
         guard stillCurrent(), !Task.isCancelled else { return Outcome() }
         var roots: [String: URL] = [:], stamps: [String: Date] = [:]
-        if let directory = try? BookStorage.getBooksDirectory() {
+        if let directory = booksDirectory ?? (try? BookStorage.getBooksDirectory()) {
             // Read off the main thread: this runs on every five-second foreground poll.
-            for book in await HttpSyncLocalLibrary.scan(booksDirectory: directory).books {
+            let library = await HttpSyncLocalLibrary.scan(booksDirectory: directory, positions: store)
+            guard stillCurrent(), !Task.isCancelled else { return Outcome() }
+            do { try store.quarantineCollisions(library.retired) }
+            catch { return Outcome(errors: ["Could not set aside a shared reading history."]) }
+            for book in library.books {
                 guard let id = syncId(for: book.metadata), let root = book.root else { continue }
                 roots[id] = root
                 stamps[id] = book.bookmarkModified
@@ -168,10 +176,10 @@ final class HttpReadingPositionLane {
             ReadingPositionProtocol.parseKey(meta.key).map { (meta, $0.book, $0.device) }
         }.sorted(by: activeFirst)
         let ownBefore = store.ownHistories()
-        var blocked: Set<String> = []
+        var blocked = store.ambiguousKeys(excluding: roots.keys)
         // Restore this device's published journal before overwriting it, including after a
         // local journal has been set aside. Unknown other writers cannot block local events.
-        for (meta, book, writer) in entries where writer == device {
+        for (meta, book, writer) in entries where writer == device && !blocked.contains(book) {
             guard stillCurrent(), !Task.isCancelled else { checkpoint(); return outcome }
             if index.unusable[meta.key] == stamp(meta) { continue }
             if index.applied[meta.key] == stamp(meta) && ownBefore[book] != nil { continue }

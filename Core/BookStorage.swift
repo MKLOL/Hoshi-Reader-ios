@@ -262,6 +262,7 @@ struct BookStorage {
         }
         
         var books: [BookMetadata] = []
+        var roots: [URL] = []
         
         let contents = try FileManager.default.contentsOfDirectory(
             at: booksDirectory,
@@ -277,10 +278,17 @@ struct BookStorage {
             
             if let book = try decodeRemembered(BookMetadata.self, from: url.appendingPathComponent(FileNames.metadata)) {
                 books.append(book)
+                roots.append(url)
             }
         }
-        
-        return books
+
+        let (resolved, retired) = separatingLegacySyncIds(books, quarantined: ReadingPositionRepository.shared.ambiguousIDs)
+        // Preserve the ambiguous history before either metadata write can hide the collision.
+        if !retired.isEmpty { try ReadingPositionRepository.shared.quarantineCollisions(retired) }
+        for i in books.indices where books[i].syncId != resolved[i].syncId {
+            try save(resolved[i], inside: roots[i], as: FileNames.metadata)
+        }
+        return resolved
     }
     
     static func loadEpub(_ path: URL) throws -> EPUBDocument {

@@ -18,6 +18,82 @@ nonisolated final class BookmarkExchangeRaceTests: XCTestCase {
             inside: directory.appendingPathComponent(book.folder!), as: FileNames.bookmark)
     }
 
+    @MainActor private func legacyVolume(_ title: String, page: Int, in directory: URL) throws -> BookMetadata {
+        let book = BookMetadata(title: title, cover: nil, folder: title, lastAccess: .now, syncId: "1")
+        let root = directory.appendingPathComponent(title)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try BookStorage.save(book, inside: root, as: FileNames.metadata)
+        try save(page, book: book, directory: directory)
+        return book
+    }
+
+    @MainActor func testLegacyCollisionFiltersPendingAndCachedShardsBeforeShelfLoadAndAfterRestart() async throws {
+        let (directory, other) = try fixture(), kv = BookmarkRaceKV()
+        let journals = directory.appendingPathComponent(".journals")
+        let store = ReadingPositionRepository(directory: journals, device: ReadingDevice(id: "fixture", name: "Fixture"))
+        let exchange = HttpSyncBatchState(booksDirectory: directory, positions: store)
+        let first = try legacyVolume("青い空 1", page: 11, in: directory)
+        _ = try await exchange.publishMaps(transport: kv, scope: "account")
+        let singleton = try await kv.uploadedEntries()
+        XCTAssertEqual(singleton["1"]?.value?.chapterIndex, 11, "a lone persisted ID must stay authoritative")
+
+        try save(12, book: first, directory: directory)
+        exchange.queueBookmark(book: first)
+        try save(7, book: other, directory: directory)
+        exchange.queueBookmark(book: other)
+        let second = try legacyVolume("赤い海 1", page: 23, in: directory)
+        _ = try await exchange.syncMaps(transport: kv, scope: "account")
+        let uploaded = try await kv.uploadedEntries()
+        XCTAssertNil(uploaded["1"])
+        XCTAssertEqual(uploaded["1_f3102cb9547218bf"]?.value?.chapterIndex, 12)
+        XCTAssertEqual(uploaded["1_ca560d0e7d0b248b"]?.value?.chapterIndex, 23)
+        XCTAssertEqual(uploaded["race"]?.value?.chapterIndex, 7)
+        XCTAssertFalse(exchange.hasPending)
+
+        // Simulate a crash between the shelf's two metadata writes, with a delayed
+        // page turn still queued for "1". A fresh launch must finish the split.
+        let migrated = separatingLegacySyncIds([first, second]).books[0]
+        try BookStorage.save(migrated, inside: directory.appendingPathComponent(first.folder!), as: FileNames.metadata)
+        exchange.queueBookmark(book: first)
+        let reopened = ReadingPositionRepository(directory: journals, device: store.device)
+        let fresh = HttpSyncBatchState(booksDirectory: directory, positions: reopened)
+        _ = try await fresh.publishMaps(transport: kv, scope: "account")
+        let republished = try await kv.uploadedEntries()
+        XCTAssertNil(republished["1"])
+        XCTAssertEqual(Set(republished.keys), Set(uploaded.keys))
+        XCTAssertEqual(republished["1_ca560d0e7d0b248b"]?.value?.chapterIndex, 23)
+        XCTAssertEqual(separatingLegacySyncIds([second], quarantined: reopened.ambiguousIDs).books[0].syncId, "1")
+        XCTAssertFalse(fresh.hasPending)
+    }
+
+    @MainActor func testHistoryBeforeShelfLoadPreservesAmbiguousJournalWithoutUploadingIt() async throws {
+        let (directory, other) = try fixture(), kv = BookmarkRaceKV()
+        let store = ReadingPositionRepository(directory: directory.appendingPathComponent(".journals"),
+                                              device: ReadingDevice(id: "fixture", name: "Fixture"))
+        let first = try legacyVolume("青い空 1", page: 11, in: directory)
+        _ = try legacyVolume("赤い海 1", page: 23, in: directory)
+        for book in [first, other] {
+            let root = directory.appendingPathComponent(book.folder!)
+            let session = store.open(bookId: book.syncId!, root: root)
+            let event = try XCTUnwrap(session.navigate(bookmark: Bookmark(chapterIndex: 12, progress: 0.1,
+                characterCount: 12, lastModified: Date(timeIntervalSince1970: 1_800_000_012))))
+            XCTAssertNotNil(store.record(root: root, event: event))
+        }
+        XCTAssertEqual(Set(store.ownHistories().keys), ["1", "race"])
+        let original = ReadingPositionRepository.journalURL("1", in: store.directory)
+        let bytes = try Data(contentsOf: original)
+        let lane = HttpReadingPositionLane(store: store, booksDirectory: directory)
+        let result = await lane.run(transport: kv, listing: [:], scope: "account")
+        XCTAssertTrue(result.errors.isEmpty)
+        XCTAssertEqual(result.published, ["race"])
+        XCTAssertNil(store.export(bookId: "1"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: original.path))
+        XCTAssertEqual(try Data(contentsOf: store.directory.appendingPathComponent("ambiguous/1.json")), bytes)
+        let reopened = ReadingPositionRepository(directory: store.directory, device: store.device)
+        XCTAssertEqual(Set(reopened.ownHistories().keys), ["race"])
+        XCTAssertTrue(reopened.ambiguousKeys(excluding: ["1"]).isEmpty, "an active server ID must remain usable")
+    }
+
     @MainActor func testSaveDuringSuspendedScanStaysPendingUntilItsExactPageIsUploaded() async throws {
         let (directory, book) = try fixture(), gate = BookmarkRaceGate(), kv = BookmarkRaceKV()
         let exchange = HttpSyncBatchState(booksDirectory: directory, scanLibrary: { directory in
@@ -248,10 +324,11 @@ private actor BookmarkRaceKV: HttpSyncKvTransport {
         let entry = HttpSyncBookmarkMapEntry(etag: "remote-position", lastModified: bookmark.lastModified, value: bookmark)
         bodies[httpSyncBookmarksMapPrefix + "remote.json"] = try JSONEncoder().encode(["race": entry])
     }
-    func uploadedPage() throws -> Int? {
-        guard let key = writes.last(where: { $0.hasPrefix(httpSyncBookmarksMapPrefix) }), let data = bodies[key] else { return nil }
-        return try JSONDecoder().decode([String: HttpSyncBookmarkMapEntry].self, from: data)["race"]?.value?.chapterIndex
+    func uploadedEntries() throws -> [String: HttpSyncBookmarkMapEntry] {
+        guard let key = writes.last(where: { $0.hasPrefix(httpSyncBookmarksMapPrefix) }), let data = bodies[key] else { return [:] }
+        return try JSONDecoder().decode([String: HttpSyncBookmarkMapEntry].self, from: data)
     }
+    func uploadedPage() throws -> Int? { try uploadedEntries()["race"]?.value?.chapterIndex }
     func put(key: String, contentType: String, body: Data) async throws -> HttpSyncKvWriteResponse {
         if let gate = putGate { putGate = nil; await gate.pauseOnce() }
         bodies[key] = body; writes.append(key)

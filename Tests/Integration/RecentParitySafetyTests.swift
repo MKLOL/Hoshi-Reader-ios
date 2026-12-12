@@ -2,6 +2,31 @@ import XCTest
 @testable import Sui_Manga
 
 nonisolated final class RecentParitySafetyTests: XCTestCase {
+    func testNumberedJapaneseBooksDoNotShareAnAndroidOrIOSPosition() async throws {
+        func volume(_ title: String, id: String? = "1") -> BookMetadata {
+            BookMetadata(title: title, cover: nil, folder: title, lastAccess: Date(), syncId: id)
+        }
+        let first = volume("青い空 1"), second = volume("赤い海 1")
+        let expected = ["1_f3102cb9547218bf", "1_ca560d0e7d0b248b"]
+        let books = [first, second]
+        XCTAssertEqual(books.compactMap { deriveSyncId($0.title, folderName: $0.folder) }, expected)
+        XCTAssertEqual(deriveSyncId("が 1", folderName: "が 1"), "1_67a4787534db2102")
+        XCTAssertEqual(separatingLegacySyncIds(books).books.compactMap(\.syncId), expected)
+        XCTAssertEqual(separatingLegacySyncIds([first]).books.first?.syncId, "1")
+        XCTAssertEqual(syncId(for: volume("青い空 1", id: "server-key")), "server-key")
+        XCTAssertEqual(deriveSyncId("Volume 1", folderName: "Volume 1"), "volume_1")
+
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for book in books {
+            let folder = root.appendingPathComponent(try XCTUnwrap(book.folder))
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try JSONEncoder().encode(book).write(to: folder.appendingPathComponent(FileNames.metadata))
+        }
+        let library = await HttpSyncLocalLibrary.scan(booksDirectory: root)
+        XCTAssertEqual(Set(library.metadata.compactMap(\.syncId)), Set(expected))
+    }
+
     /// Picking a folder imports every EPUB inside it, at any depth, and nothing else from it.
     func testAPickedFolderYieldsTheEpubsInsideItInNameOrder() throws {
         let fm = FileManager.default
